@@ -232,7 +232,7 @@ class NikasHouseHero extends HTMLElement {
 
   _water(id) {
     const raw = String(this._state(id)).trim();
-    const pressure = /^(?:\d+(?:[.,]\d+)?|[.,]\d+)$/.test(raw) ? Number(raw.replace(",", ".")) : NaN;
+    const pressure = /^[+-]?(?:\d+(?:[.,]\d+)?|[.,]\d+)$/.test(raw) ? Number(raw.replace(",", ".")) : NaN;
     if (!Number.isFinite(pressure)) return { label: "Нет данных", tone: "grey" };
     if (pressure === 0) return { label: "Нет давления", tone: "red" };
     const label = `${pressure.toFixed(2).replace(".", ",")} бар`;

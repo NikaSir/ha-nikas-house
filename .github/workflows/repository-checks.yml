@@ -205,7 +205,7 @@ jobs:
           for (const [state, tone, label] of [
             ['2.90', 'green', '2,90 бар'], ['2.4', 'green', '2,40 бар'],
             ['3.1', 'green', '3,10 бар'], ['3.11', 'orange', '3,11 бар'],
-            ['2.39', 'orange', '2,39 бар'], ['0', 'red', 'Нет давления'],
+            ['2.39', 'orange', '2,39 бар'], ['-0.1', 'orange', '-0,10 бар'], ['0', 'red', 'Нет давления'],
             ['unavailable', 'grey', 'Нет данных'], ['2.9x', 'grey', 'Нет данных']
           ]) {
             hass.states['sensor.water'].state = state;
