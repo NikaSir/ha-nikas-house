@@ -98,7 +98,7 @@ spec:
     climate_10: {<<: *cl}
     climate_11: {<<: *cl}
     climate_12: {<<: *cl}
-    climate_13: {<<: *cl}
+    climate_13: {<<: *cl, required: false}
     camera_01: &cam {label: Камера, description: Verified main-panel role., required: true, allowed_domains: [camera]}
     camera_02: {<<: *cam}
     camera_03: {<<: *cam}

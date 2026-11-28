@@ -128,53 +128,29 @@ def test_house_visual_scene_point_patches_without_optional_indicator() -> None:
         assert forbidden not in bundle
 
 
-def test_house_climate_summary_distinguishes_missing_and_unavailable() -> None:
+def test_house_status_uses_only_its_semantic_bindings() -> None:
     bundle = (FRONTEND / "nikas-house-hero.js").read_text(encoding="utf-8")
 
-    assert "_climate(ids)" in bundle
-    assert 'state === "unknown" || state === "unavailable"' in bundle
-    assert "missing: source.length - resolved" in bundle
-    assert 'resolved > 0 ? "green" : "grey"' in bundle
-
-
-def test_empty_entity_groups_never_render_as_healthy() -> None:
-    bundle = (FRONTEND / "nikas-house-hero.js").read_text(encoding="utf-8")
-
-    assert 'if (source.length === 0) return { label: "Нет данных", tone: "grey"' in bundle
-    assert 'motionIds.length === 0 ? "grey"' in bundle
-    assert 'lightIds.length === 0 ? "grey"' in bundle
-    assert 'windowIds.length === 0 ? "grey"' in bundle
-    assert 'doorIds.length === 0 ? "grey"' in bundle
-    assert 'motionIds.length === 0 ? "—"' in bundle
-    assert 'lightIds.length === 0 ? "—"' in bundle
-    assert 'windowIds.length === 0 ? "—"' in bundle
-    assert 'doorIds.length === 0 ? "—"' in bundle
-
-
-def test_house_water_uses_verified_irrigation_pressure() -> None:
-    bundle = (FRONTEND / "nikas-house-hero.js").read_text(encoding="utf-8")
-
-    assert 'const IRRIGATION_PRESSURE_ENTITY = "sensor.nikas_h2000_pro_voda_na_poliv_2"' in bundle
-    assert "_irrigationPressureEntity()" in bundle
-    assert 'if (value <= 0) return { label: "Нет воды", tone: "red"' in bundle
-    assert 'return { label: "Есть", tone: "green"' in bundle
-    assert "value < 2.4" not in bundle
+    assert "this._water(entities.water)" in bundle
+    assert "IRRIGATION_PRESSURE_ENTITY" not in bundle
+    assert "friendly_name" not in bundle
+    assert "this._binarySummary(entities.windows)" in bundle
 
 
 def test_house_utility_cards_are_text_only_state_plaques() -> None:
     bundle = (FRONTEND / "nikas-house-hero.js").read_text(encoding="utf-8")
 
-    assert "_utility(title, tone, route)" in bundle
+    assert '_utility(title, tone, route, detail = "")' in bundle
     assert '<button class="utility-card ${tone}"' in bundle
-    assert ".utility-card{min-height:48px" in bundle
+    assert ".utility-card{min-height:56px" in bundle
     assert ".utility-card strong{font-size:16px}" in bundle
     assert "utility-copy" not in bundle
     assert "utility-card ha-icon" not in bundle
     assert 'this._utility("Электросеть",power.tone,routes.electricity)' in bundle
-    assert 'this._utility("Вода",water.tone,routes.water)' in bundle
+    assert 'this._utility("Вода",water.tone,routes.water,water.label)' in bundle
     assert 'this._utility("Интернет",internet.tone,routes.network)' in bundle
     assert 'this._utility("Отопление",heating.tone,routes.heating)' in bundle
-    assert 'this._card("mdi:thermostat","Климат",climate.value,climate.tone,routes.climate)' in bundle
+    assert 'this._card("mdi:thermostat","Климат",climate.value,climate.tone,routes.climate,climate.detail)' in bundle
     assert "climateBad" not in bundle
     assert "climateActive" not in bundle
 
@@ -183,7 +159,7 @@ def test_access_cards_use_the_verified_autonomous_access_route() -> None:
     bundle = (FRONTEND / "nikas-house-hero.js").read_text(encoding="utf-8")
 
     assert "const accessRoute = routes.access || routes.open" in bundle
-    assert '"Двери",doorValue,doorTone,accessRoute' in bundle
+    assert '"Двери",doors.value,doors.tone,accessRoute' in bundle
     assert 'gate.tone}" data-route="${escapeHtml(accessRoute)}' in bundle
     assert 'entrance.tone}" data-route="${escapeHtml(accessRoute)}' in bundle
-    assert 'windowTone}" data-route="${escapeHtml(routes.open)}' in bundle
+    assert 'windows.tone}" data-route="${escapeHtml(routes.open)}' in bundle

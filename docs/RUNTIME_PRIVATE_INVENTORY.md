@@ -54,3 +54,14 @@ but it does not create a runtime dependency between repositories.
 
 Concrete Home Assistant entity ids remain exclusively in private inventory. They are
 not recorded in the public contract, manifest, documentation or tests.
+
+## Climate bindings
+
+The manifest declares `house.home.climate_01` through `house.home.climate_13`.
+From 0.1.5-beta003 the last role is optional. An inventory with 13 verified
+bindings still renders all 13. An inventory with 12 verified bindings can omit
+`house.home.climate_13` when only 12 devices belong in the summary. A bound
+entity without a valid live state appears in the count of missing data.
+Keep a copy of the current inventory outside the inventory directory before
+replacing its verified bindings. Load the revised inventory with a compatible
+integration build so the panel registration reads the new bindings.

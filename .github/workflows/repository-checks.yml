@@ -10,7 +10,8 @@ permissions:
 
 jobs:
   repository-checks:
-    runs-on: ubuntu-latest
+    # Playwright 1.58.2 requires a runner with supported browser binaries.
+    runs-on: ubuntu-24.04
     steps:
       - name: Check out repository
         uses: actions/checkout@v7
@@ -161,10 +162,8 @@ jobs:
               'sensor.va': { state: '220', attributes: {} },
               'sensor.vb': { state: '221', attributes: {} },
               'sensor.vc': { state: '222', attributes: {} },
-              'sensor.nikas_h2000_pro_voda_na_poliv_2': {
-                state: '2.90',
-                attributes: { friendly_name: 'Датчик давления полив', unit_of_measurement: 'bar' }
-              },
+              'sensor.water': { state: '2.90', attributes: { unit_of_measurement: 'bar' } },
+              'sensor.irrigation': { state: '0', attributes: { friendly_name: 'Давление полива', unit_of_measurement: 'bar' } },
               'binary_sensor.internet': { state: 'on', attributes: {} },
               'binary_sensor.main': { state: 'off', attributes: {} },
               'binary_sensor.reserve': { state: 'off', attributes: {} },
@@ -185,9 +184,9 @@ jobs:
           if (!utility.includes('utility-card green') || !utility.includes('>Электросеть</strong>') || utility.includes('ha-icon')) {
             throw new Error(`Text-only utility plaque mismatch: ${utility}`);
           }
-          const healthy = card._climate(['climate.room', 'climate.missing']);
-          if (healthy.tone !== 'green' || healthy.active !== 0 || healthy.unavailable !== 0 || healthy.missing !== 1) {
-            throw new Error(`Healthy climate summary mismatch: ${JSON.stringify(healthy)}`);
+          const partial = card._climate(['climate.room', 'climate.missing']);
+          if (partial.tone !== 'orange' || partial.value !== '0' || partial.detail !== '1 без данных') {
+            throw new Error(`Partial climate summary mismatch: ${JSON.stringify(partial)}`);
           }
           hass.states['climate.room'] = { state: 'heat', attributes: { hvac_action: 'heating' } };
           const active = card._climate(['climate.room']);
@@ -195,27 +194,29 @@ jobs:
             throw new Error(`Active climate summary mismatch: ${JSON.stringify(active)}`);
           }
           hass.states['climate.room'] = { state: 'unavailable', attributes: {} };
-          const unavailable = card._climate(['climate.room']);
-          if (unavailable.tone !== 'orange' || unavailable.unavailable !== 1) {
+          const unavailable = card._climate(['climate.room', 'climate.missing']);
+          if (unavailable.tone !== 'grey' || unavailable.value !== '—' || unavailable.missing !== 2) {
             throw new Error(`Unavailable climate summary mismatch: ${JSON.stringify(unavailable)}`);
           }
-          const missing = card._climate(['climate.missing']);
-          if (missing.tone !== 'grey' || missing.value !== '—' || missing.missing !== 1) {
-            throw new Error(`Missing climate summary mismatch: ${JSON.stringify(missing)}`);
+          const windows = card._binarySummary(['binary_sensor.window', 'binary_sensor.missing']);
+          if (windows.tone !== 'orange' || windows.value !== '0' || windows.detail !== '1 без данных') {
+            throw new Error(`Partial window summary mismatch: ${JSON.stringify(windows)}`);
           }
-          const water = card._water();
-          if (water.tone !== 'green' || water.label !== 'Есть' || water.detail !== '2,90 бар') {
-            throw new Error(`Irrigation pressure water summary mismatch: ${JSON.stringify(water)}`);
+          for (const [state, tone, label] of [
+            ['2.90', 'green', '2,90 бар'], ['2.4', 'green', '2,40 бар'],
+            ['3.1', 'green', '3,10 бар'], ['3.11', 'orange', '3,11 бар'],
+            ['2.39', 'orange', '2,39 бар'], ['-0.1', 'orange', '-0,10 бар'], ['0', 'red', 'Нет давления'],
+            ['unavailable', 'grey', 'Нет данных'], ['2.9x', 'grey', 'Нет данных']
+          ]) {
+            hass.states['sensor.water'].state = state;
+            const water = card._water('sensor.water');
+            if (water.tone !== tone || water.label !== label) {
+              throw new Error(`Water summary mismatch for ${state}: ${JSON.stringify(water)}`);
+            }
           }
-          hass.states['sensor.nikas_h2000_pro_voda_na_poliv_2'] = { state: '0', attributes: { unit_of_measurement: 'bar' } };
-          const noWater = card._water();
-          if (noWater.tone !== 'red' || noWater.label !== 'Нет воды') {
-            throw new Error(`Zero irrigation pressure mismatch: ${JSON.stringify(noWater)}`);
-          }
-          delete hass.states['sensor.nikas_h2000_pro_voda_na_poliv_2'];
-          const missingWater = card._water();
-          if (missingWater.tone !== 'grey' || missingWater.label !== 'Нет данных') {
-            throw new Error(`Missing irrigation pressure mismatch: ${JSON.stringify(missingWater)}`);
+          delete hass.states['sensor.water'];
+          if (card._water('sensor.water').tone !== 'grey') {
+            throw new Error('Missing drinking-water pressure must not fall back to irrigation');
           }
           card._fitViewport();
           if (card.style.getPropertyValue('--house-hero-available-height') !== '708px') {

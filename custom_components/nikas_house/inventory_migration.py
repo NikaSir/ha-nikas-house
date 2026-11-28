@@ -50,7 +50,7 @@ def _load_object(path: Path) -> dict[str, Any]:
     return document
 
 
-def _required_house_bindings(source_root: Path) -> frozenset[str]:
+def _house_bindings(source_root: Path) -> tuple[set[str], set[str]]:
     manifests: list[dict[str, Any]] = []
     for path in _documents(source_root / "manifests"):
         document = _load_object(path)
@@ -66,7 +66,14 @@ def _required_house_bindings(source_root: Path) -> frozenset[str]:
             f"exactly one House manifest is required for inventory migration; found {len(manifests)}"
         )
 
+    contracts = {}
+    for path in _documents(source_root / "contracts"):
+        document = _load_object(path)
+        if document.get("kind") == "UIContract":
+            contracts[document["metadata"]["id"]] = document["spec"]["roles"]
+
     required: set[str] = set()
+    optional: set[str] = set()
     for view in manifests[0].get("spec", {}).get("views", []):
         if not isinstance(view, dict):
             continue
@@ -76,18 +83,23 @@ def _required_house_bindings(source_root: Path) -> frozenset[str]:
             bindings = module.get("bindings")
             if not isinstance(bindings, dict):
                 continue
-            for semantic_key in bindings.values():
+            roles = contracts.get(module.get("contract"), {})
+            for role, semantic_key in bindings.items():
                 if not isinstance(semantic_key, str) or not semantic_key:
                     raise InventoryMigrationError("House manifest contains an invalid semantic key")
-                required.add(semantic_key)
+                if roles.get(role, {}).get("required") is False:
+                    optional.add(semantic_key)
+                else:
+                    required.add(semantic_key)
     if not required:
         raise InventoryMigrationError("House manifest contains no semantic bindings")
-    return frozenset(required)
+    return required, optional
 
 
 def _verified_house_document(
     document: dict[str, Any],
-    required: frozenset[str],
+    required: set[str],
+    optional: set[str],
 ) -> dict[str, Any] | None:
     if document.get("kind") != "SemanticInventory":
         return None
@@ -99,7 +111,7 @@ def _verified_house_document(
         return None
 
     selected: dict[str, dict[str, Any]] = {}
-    for semantic_key in sorted(required):
+    for semantic_key in sorted(required | (optional & bindings.keys())):
         binding = bindings.get(semantic_key)
         if not isinstance(binding, dict) or binding.get("verification") != "verified":
             return None
@@ -143,11 +155,11 @@ def migrate_legacy_house_inventory(
             reason="legacy House inventory is unavailable",
         )
 
-    required = _required_house_bindings(source_root)
+    required, optional = _house_bindings(source_root)
     preferred_name = HOUSE_INVENTORY_FILENAME.casefold()
     candidates.sort(key=lambda path: (path.name.casefold() != preferred_name, str(path)))
     for candidate in candidates:
-        document = _verified_house_document(_load_object(candidate), required)
+        document = _verified_house_document(_load_object(candidate), required, optional)
         if document is None:
             continue
         target_root.mkdir(parents=True, exist_ok=True)

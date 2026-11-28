@@ -12,6 +12,12 @@
 - Extend both snapshot schema copies with the optional parent relation. Update snapshot producers and validators together; older strict validators do not accept this new optional field.
 - Add regression coverage for child topology, inherited and overridden areas, missing parents, deterministic snapshots, and legacy HA registries.
 
+## 0.1.5-beta003 · UI 1.0.3-beta003
+
+- Плитка «Вода» читает давление питьевой линии из проверенной привязки.
+- Сводка показывает количество недоступных источников и состояние «Нет данных».
+- Тринадцатая климатическая роль допускает отсутствие привязки в проверенном инвентаре.
+
 ## 0.1.5-beta002 · UI 1.0.3-beta002
 
 - Give the transformed canvas and content wrapper definite viewport-relative heights.

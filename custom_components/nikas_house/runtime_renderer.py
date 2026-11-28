@@ -242,6 +242,8 @@ def _render_manifest(
                     continue
                 binding = inventory.get(semantic_key)
                 if binding is None:
+                    if not role_spec["required"]:
+                        continue
                     raise RuntimeRenderError(
                         f"module {contract_id!r} references unknown semantic key "
                         f"{semantic_key!r}"

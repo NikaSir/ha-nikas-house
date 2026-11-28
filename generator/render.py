@@ -253,6 +253,8 @@ def _render_module(
 
         binding = inventory.get(semantic_key)
         if binding is None:
+            if not role_spec["required"]:
+                continue
             raise RenderError(
                 f"module {contract_id!r} role {role!r} references unknown "
                 f"semantic key {semantic_key!r}"
