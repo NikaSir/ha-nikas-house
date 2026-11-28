@@ -665,3 +665,9 @@ This is a living file. After each meaningful defect investigation or successful 
 - **Acceptance** — what must be verified on the real device.
 
 A lesson is not considered preserved until it changes either the design rule, the automated check, or the acceptance checklist.
+
+## Панель «Дом» · сводка на 28.11.2026 (Europe/Moscow)
+
+- **Факт.** В сборке `73d4b8c` плитка «Вода» использовала давление полива. При проверке Home Assistant питьевая линия показывала 2,9 бар, полив — 0,0 бар. В кандидате плитка использует роль `house.home.water_drinking`; границы 2,4–3,1 бар согласованы с правилами «Учёта воды». Источники — [исходник установленной сборки](https://github.com/NikaSir/ha-nikas-house/blob/73d4b8c/custom_components/nikas_house/frontend/nikas-house-hero.js#L223-L243), Home Assistant, 28.11.2026, и [база «Учёт воды»](https://chatgpt.com/library?file_id=libfile_70e2927ebc8c8191aae56ec48db1339b&account_id=personal).
+- **Факт.** В «Дом v11» данные были у 4 из 13 климатических привязок. Сверка состояний и помещений в Home Assistant подтвердила 12 действующих климатических сущностей для нового приватного инвентаря. Сводка кандидата выводит количество источников без данных, а при отсутствии всех показаний выводит «—». Генератор сравнил кандидат с сохранённым инвентарём: 9 климатических привязок изменены, 1 снята. Источники — конфигурация «Дом v11», реестр состояний Home Assistant и semantic diff кандидата 0.1.5-beta003.
+- **План.** Перед слиянием пройти приёмку Home Assistant и iPhone Companion App с новым приватным инвентарём. Проверить питьевую воду при отключённом поливе, изменение количества активных устройств при нагреве и восстановлении датчика, Safe Area, прокрутку и возврат к 100%. Основание — [правила приёмки](RELEASES.md) и [описание панели](HOUSE_VISUAL_STATE_SCENE.md).

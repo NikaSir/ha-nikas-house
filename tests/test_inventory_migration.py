@@ -17,6 +17,11 @@ ROOT = Path(__file__).parents[1]
 def _prepare_public_sources(target_root: Path) -> tuple[dict, dict]:
     contract = yaml.safe_load((ROOT / "contracts" / "house_home.yaml").read_text(encoding="utf-8"))
     manifest = yaml.safe_load((ROOT / "manifests" / "house_v13.yaml").read_text(encoding="utf-8"))
+    (target_root / "contracts").mkdir(parents=True)
+    (target_root / "contracts" / "house_home.yaml").write_text(
+        yaml.safe_dump(contract, allow_unicode=True, sort_keys=False),
+        encoding="utf-8",
+    )
     (target_root / "manifests").mkdir(parents=True)
     (target_root / "manifests" / "house_v13.yaml").write_text(
         yaml.safe_dump(manifest, allow_unicode=True, sort_keys=False),
@@ -54,7 +59,8 @@ def _legacy_inventory(contract: dict, manifest: dict) -> dict:
     }
 
 
-def test_migration_copies_only_verified_house_bindings(tmp_path: Path) -> None:
+@pytest.mark.parametrize("include_optional", [True, False])
+def test_migration_copies_only_verified_house_bindings(tmp_path: Path, include_optional: bool) -> None:
     target_root = tmp_path / "nikas_house"
     legacy_root = tmp_path / "legacy"
     contract, manifest = _prepare_public_sources(target_root)
@@ -65,6 +71,12 @@ def test_migration_copies_only_verified_house_bindings(tmp_path: Path) -> None:
         yaml.safe_dump(document, allow_unicode=True, sort_keys=False),
         encoding="utf-8",
     )
+    expected = set(manifest["spec"]["views"][0]["modules"][0]["bindings"].values())
+    if not include_optional:
+        key = "house.home.climate_13"
+        document["spec"]["bindings"].pop(key)
+        expected.remove(key)
+        legacy_path.write_text(yaml.safe_dump(document, allow_unicode=True), encoding="utf-8")
     source_before = legacy_path.read_bytes()
 
     result = migrate_legacy_house_inventory(target_root, legacy_root)
@@ -73,7 +85,6 @@ def test_migration_copies_only_verified_house_bindings(tmp_path: Path) -> None:
     assert result.source_path == legacy_path
     assert result.target_path == target_root / "inventory" / HOUSE_INVENTORY_FILENAME
     migrated = yaml.safe_load(result.target_path.read_text(encoding="utf-8"))
-    expected = set(manifest["spec"]["views"][0]["modules"][0]["bindings"].values())
     assert set(migrated["spec"]["bindings"]) == expected
     assert "infrastructure.unowned.status" not in migrated["spec"]["bindings"]
     assert legacy_path.read_bytes() == source_before
