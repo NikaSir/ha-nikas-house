@@ -4,12 +4,12 @@
   "after_dependencies": ["lovelace"],
   "codeowners": ["@NikaSir"],
   "config_flow": true,
-  "dependencies": ["frontend", "http"],
+  "dependencies": ["file_upload", "frontend", "http"],
   "documentation": "https://github.com/NikaSir/ha-nikas-house",
   "integration_type": "service",
   "iot_class": "calculated",
   "issue_tracker": "https://github.com/NikaSir/ha-nikas-house/issues",
   "requirements": ["jsonschema==4.26.0"],
   "single_config_entry": true,
-  "version": "0.1.5-beta004"
+  "version": "0.1.5-beta005"
 }
