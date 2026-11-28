@@ -33,5 +33,33 @@
         }
       }
     }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Import House inventory",
+        "description": "Choose a verified private inventory YAML or JSON file. Home Assistant will show a preview before applying it.",
+        "data": {
+          "inventory_file": "House inventory file"
+        }
+      },
+      "confirm": {
+        "title": "Apply the inventory",
+        "description": "{total} bindings in the file. Added: {added}. Changed: {changed}. Removed: {removed}. Applying saves a backup and reloads NikaS House.",
+        "data": {}
+      }
+    },
+    "error": {
+      "invalid_inventory": "This file is not a valid verified House inventory.",
+      "wrong_inventory_roles": "The file is incomplete or contains roles outside the House contract.",
+      "unknown_binding": "A new or changed binding points to a Home Assistant entity that could not be verified.",
+      "unusable_inventory": "The House panel could not be built with this file.",
+      "file_too_large": "The inventory file exceeds 256 KiB.",
+      "invalid_current_inventory": "The current inventory path cannot be replaced safely.",
+      "upload_failed": "Could not read the upload. Select the file again.",
+      "inventory_changed": "The installed inventory changed after the preview. Select the file again.",
+      "apply_failed": "Could not apply the inventory. Check the existing file and try again. If the update was written, recovery was attempted.",
+      "rollback_failed": "The previous inventory could not be restored and reloaded automatically. See the Home Assistant log and the saved backup."
+    }
   }
 }

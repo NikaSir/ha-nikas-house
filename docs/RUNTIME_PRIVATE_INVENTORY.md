@@ -65,3 +65,14 @@ entity without a valid live state appears in the count of missing data.
 Keep a copy of the current inventory outside the inventory directory before
 replacing its verified bindings. Load the revised inventory with a compatible
 integration build so the panel registration reads the new bindings.
+
+## Import from Home Assistant
+
+Open **Settings → Devices & services → NikaS House → Configure**. Select the
+verified private inventory file and review the count of added, changed and
+removed bindings. Confirm to apply the file and reload NikaS House.
+
+The importer verifies the role set, requires new and changed entity IDs to be
+known to Home Assistant, and builds the panel before writing. It replaces only
+the managed House inventory, retains the previous contents in
+`/config/nikas_house/inventory_backups/` and restores that file if reload fails.
