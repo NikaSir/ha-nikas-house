@@ -12,6 +12,14 @@
 - Extend both snapshot schema copies with the optional parent relation. Update snapshot producers and validators together; older strict validators do not accept this new optional field.
 - Add regression coverage for child topology, inherited and overridden areas, missing parents, deterministic snapshots, and legacy HA registries.
 
+## 0.1.5-beta004 · UI 1.0.3-beta004
+
+- Сводка дверей и окон использует отдельные группы физических контактов всего дома и ведёт в соответствующие списки.
+- Стрелка обновления чёрная в светлой и белая в тёмной теме.
+- Плитки электросети, интернета и отопления получили подписи состояния. Камеры показывают доступность сущностей в HA.
+- На узком и низком экране карточки сводки и схема больше не перекрываются.
+- Библиотека JSON Schema загружается в фоновой проверке источников.
+
 ## 0.1.5-beta003 · UI 1.0.3-beta003
 
 - Плитка «Вода» читает давление питьевой линии из проверенной привязки.

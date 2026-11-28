@@ -110,18 +110,29 @@ def _hero_card(entities: Mapping[str, str], manifest: Mapping[str, Any]) -> dict
         if not members:
             raise RenderError(f"house_home_v1 visual scene requires at least one {name} entity")
 
-    windows = [
-        entity_id
-        for entity_id in openings
-        if any(token in entity_id.lower() for token in ("sensor_wo_", "window", "okno"))
-    ]
-    if not windows:
-        windows = openings
-    doors = [
-        entities[name]
-        for name in ("access_entrance", "access_tambour", "access_garage", "access_veranda", "access_garden")
-        if name in entities
-    ]
+    contact_roles = manifest["spec"].get("specialized_panel", {}).get("contact_roles")
+    if contact_roles is None:
+        # Historical manifests identify windows by the conventions used in their inventory.
+        windows = [
+            entity_id
+            for entity_id in openings
+            if any(token in entity_id.lower() for token in ("sensor_wo_", "window", "okno"))
+        ]
+        if not windows:
+            windows = openings
+        doors = [
+            entities[role]
+            for role in ("access_entrance", "access_tambour", "access_garage", "access_veranda", "access_garden")
+            if role in entities
+        ]
+    else:
+        door_roles = contact_roles["doors"]
+        window_roles = contact_roles["windows"]
+        referenced = set(door_roles) | set(window_roles)
+        if set(door_roles) & set(window_roles) or not referenced <= entities.keys():
+            raise RenderError("house contact roles overlap or reference unbound entities")
+        doors = [entities[role] for role in door_roles]
+        windows = [entities[role] for role in window_roles]
 
     return {
         "type": "custom:nikas-house-main-hero",
@@ -157,6 +168,8 @@ def _hero_card(entities: Mapping[str, str], manifest: Mapping[str, Any]) -> dict
         "routes": {
             "safety": _nav(manifest, "safety"),
             "open": _nav(manifest, "open"),
+            "doors": manifest["spec"]["navigation"].get("doors", _nav(manifest, "access")),
+            "windows": manifest["spec"]["navigation"].get("windows", _nav(manifest, "open")),
             "access": _nav(manifest, "access"),
             "activity": _nav(manifest, "activity"),
             "lights": _nav(manifest, "lights"),

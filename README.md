@@ -12,8 +12,8 @@
 | Компонент | Значение |
 | --- | --- |
 | Домен | `nikas_house` |
-| Интеграция | `NikaS House` `0.1.5-beta003` |
-| Интерфейс | `UI v1.0.3-beta003` |
+| Интеграция | `NikaS House` `0.1.5-beta004` |
+| Интерфейс | `UI v1.0.3-beta004` |
 | Новый маршрут | `/dashboard-house-v13/home` |
 | Сохранённый действующий маршрут | `/dashboard-house-v12/home` |
 | Публикация | ветка `main`, без GitHub Releases |

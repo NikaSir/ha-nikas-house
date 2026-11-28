@@ -3,15 +3,49 @@ kind: PanelManifest
 metadata:
   id: nikas_house_v13
   title: Дом
-  version: 1.0.3-beta003
+  version: 1.0.3-beta004
   description: House-only specialized overview; all detail dashboards remain external navigation targets.
 spec:
   dashboard_path: /dashboard-house-v13
   specialized_panel:
     template: house_overview_v1
+    contact_roles:
+      doors:
+        - opening_01
+        - opening_02
+        - opening_03
+        - opening_04
+        - opening_05
+        - opening_06
+        - opening_07
+        - opening_08
+        - opening_09
+        - opening_10
+        - opening_11
+        - opening_12
+        - opening_13
+        - opening_14
+        - opening_16
+      windows:
+        - opening_17
+        - opening_18
+        - opening_19
+        - opening_20
+        - opening_21
+        - opening_22
+        - opening_23
+        - opening_24
+        - opening_25
+        - opening_26
+        - opening_27
+        - opening_28
+        - opening_29
+        - opening_30
   navigation:
     safety: /dashboard-house/safety
     open: /dashboard-house/open
+    doors: /dashboard-house/doors-all
+    windows: /dashboard-house/windows-all
     access: /dashboard-access-v1/home
     activity: /dashboard-house/activity
     lights: /dashboard-house/lights
