@@ -146,10 +146,10 @@ def test_house_utility_cards_are_text_only_state_plaques() -> None:
     assert ".utility-card strong{font-size:16px}" in bundle
     assert "utility-copy" not in bundle
     assert "utility-card ha-icon" not in bundle
-    assert 'this._utility("Электросеть",power.tone,routes.electricity)' in bundle
+    assert 'this._utility("Электросеть",power.tone,routes.electricity,power.detail || power.label)' in bundle
     assert 'this._utility("Вода",water.tone,routes.water,water.label)' in bundle
-    assert 'this._utility("Интернет",internet.tone,routes.network)' in bundle
-    assert 'this._utility("Отопление",heating.tone,routes.heating)' in bundle
+    assert 'this._utility("Интернет",internet.tone,routes.network,internet.label)' in bundle
+    assert 'this._utility("Отопление",heating.tone,routes.heating,heating.detail || heating.label)' in bundle
     assert 'this._card("mdi:thermostat","Климат",climate.value,climate.tone,routes.climate,climate.detail)' in bundle
     assert "climateBad" not in bundle
     assert "climateActive" not in bundle
@@ -159,7 +159,7 @@ def test_access_cards_use_the_verified_autonomous_access_route() -> None:
     bundle = (FRONTEND / "nikas-house-hero.js").read_text(encoding="utf-8")
 
     assert "const accessRoute = routes.access || routes.open" in bundle
-    assert '"Двери",doors.value,doors.tone,accessRoute' in bundle
+    assert '"Двери",doors.value,doors.tone,doorsRoute' in bundle
     assert 'gate.tone}" data-route="${escapeHtml(accessRoute)}' in bundle
     assert 'entrance.tone}" data-route="${escapeHtml(accessRoute)}' in bundle
-    assert 'windows.tone}" data-route="${escapeHtml(routes.open)}' in bundle
+    assert 'windows.tone}" data-route="${escapeHtml(windowsRoute)}' in bundle

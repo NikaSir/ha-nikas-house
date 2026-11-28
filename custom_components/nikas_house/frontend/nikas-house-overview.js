@@ -1,8 +1,8 @@
-import "/nikas_house/frontend/nikas-house-hero.js?build=v1_0_3_beta003_b001";
+import "/nikas_house/frontend/nikas-house-hero.js?build=v1_0_3_beta004_b001";
 
 (() => {
   const ELEMENT_NAME = "nikas-house-panel";
-  const UI_VERSION = "1.0.3-beta003";
+  const UI_VERSION = "1.0.3-beta004";
   if (customElements.get(ELEMENT_NAME)) return;
 
   const MIN_SCALE = 0.75;
@@ -124,6 +124,7 @@ import "/nikas_house/frontend/nikas-house-hero.js?build=v1_0_3_beta003_b001";
 
     set hass(value) {
       this._hass = value;
+      this.toggleAttribute("dark", Boolean(value?.themes?.darkMode));
       const hero = this.shadowRoot?.querySelector("nikas-house-main-hero");
       if (hero) hero.hass = value;
     }
@@ -199,9 +200,10 @@ import "/nikas_house/frontend/nikas-house-hero.js?build=v1_0_3_beta003_b001";
           .app{position:absolute;inset:0;inline-size:100%;block-size:100%;min-inline-size:0;min-block-size:0;display:grid;grid-template-rows:calc(60px + env(safe-area-inset-top,0px)) minmax(0,1fr) calc(64px + env(safe-area-inset-bottom,0px));overflow:hidden;overscroll-behavior:none;container:nikas-panel / inline-size;background:var(--primary-background-color,#f4f6f8)}
           .header{z-index:20;min-inline-size:0;padding:env(safe-area-inset-top,0px) calc(12px + env(safe-area-inset-right,0px)) 0 calc(12px + env(safe-area-inset-left,0px));display:grid;grid-template-columns:52px minmax(0,1fr) 52px;align-items:center;background:color-mix(in srgb,var(--primary-background-color,#f4f6f8) 97%,transparent);border-bottom:1px solid color-mix(in srgb,var(--divider-color,#dfe3e8) 70%,transparent);backdrop-filter:blur(18px) saturate(130%);-webkit-backdrop-filter:blur(18px) saturate(130%)}
           .rail{width:44px;height:44px;border:1px solid color-mix(in srgb,var(--divider-color,#dfe3e8) 72%,transparent);border-radius:16px;display:grid;place-items:center;padding:0;background:var(--card-background-color,var(--ha-card-background,#fff));color:var(--primary-text-color,#111827);box-shadow:0 7px 20px rgba(23,45,76,.08);cursor:pointer;-webkit-tap-highlight-color:transparent}
-          #refresh{color:var(--primary-color,#03a9f4)}
-          #refresh.busy{color:var(--primary-color,#03a9f4)}#refresh.success{color:#43a047}#refresh.error{color:#e53935}#refresh:disabled{opacity:.72;cursor:wait}
-          #refresh.busy ha-icon{animation:nikas-house-refresh-spin .8s linear infinite}
+          #refresh{color:#000000}
+          :host([dark]) #refresh:not(.success):not(.error){color:#ffffff}
+          #refresh.success{color:#43a047}#refresh.error{color:#e53935}#refresh:disabled{opacity:.72;cursor:wait}
+          #refresh.busy ha-icon{animation:nikas-house-refresh-spin .9s linear infinite}
           @keyframes nikas-house-refresh-spin{to{transform:rotate(360deg)}}
           .rail:focus-visible,.tab:focus-visible{outline:2px solid var(--primary-color,#03a9f4);outline-offset:1px}
           .rail ha-icon{--mdc-icon-size:25px;width:25px;height:25px}
@@ -227,6 +229,7 @@ import "/nikas_house/frontend/nikas-house-hero.js?build=v1_0_3_beta003_b001";
           @container nikas-panel (min-width:600px){nikas-house-main-hero{inset-inline:16px}}
           @container nikas-panel (min-width:1024px){nikas-house-main-hero{inset-inline:24px}}
           @container nikas-panel (max-width:359px){.header{grid-template-columns:48px minmax(0,1fr) 48px}.heading{width:100%;padding-inline:8px}.heading strong{font-size:21px}.heading span{font-size:13px}.tab{padding-left:2px;padding-right:2px}}
+          @media(max-height:570px){.work-canvas{min-height:582px}}
           @media(prefers-reduced-motion:reduce){.scale-status{transition:none}#refresh.busy ha-icon{animation:none;opacity:.58}}
         </style>
         <div class="app">

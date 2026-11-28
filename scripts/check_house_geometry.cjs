@@ -30,7 +30,7 @@ const path = require('node:path');
           climate: ['climate.current', 'climate.missing'],
           water: 'sensor.drinking_water'
         }, routes: {water: '/dashboard-water'}}, tabs: [{id:'home',label:'Дом',path:'/dashboard-house-v13/home'}]}};
-        panel.hass = {states: {
+        panel.hass = {themes: {darkMode: true}, states: {
           'binary_sensor.front_window': {state:'off'},
           'climate.current': {state:'heat', attributes:{hvac_action:'heating'}},
           'sensor.drinking_water': {state:'2.9'},
@@ -43,6 +43,13 @@ const path = require('node:path');
         const root = window.testPanel.shadowRoot;
         const hero = root.querySelector('nikas-house-main-hero');
         const scene = hero.shadowRoot.querySelector('.hero');
+        const refresh = root.querySelector('#refresh');
+        const darkColor = getComputedStyle(refresh).color;
+        window.testPanel.hass = {...window.testPanel.hass, themes: {darkMode: false}};
+        const lightColor = getComputedStyle(refresh).color;
+        if (darkColor !== 'rgb(255, 255, 255)' || lightColor !== 'rgb(0, 0, 0)') {
+          throw new Error('Incorrect refresh arrow colors: ' + darkColor + ' / ' + lightColor);
+        }
         window.testScene = scene;
         const windowCard = scene.querySelector('.status-card');
         const waterCard = scene.querySelector('[data-route="/dashboard-water"]');
@@ -59,13 +66,25 @@ const path = require('node:path');
         window.testWindowCard = windowCard;
         window.testWaterCard = waterCard;
         const rect = el => { const r = el.getBoundingClientRect(); return {top:r.top,bottom:r.bottom,width:r.width,height:r.height}; };
-        return {header:rect(root.querySelector('.header')),footer:rect(root.querySelector('.bottom')),viewport:rect(root.querySelector('.canvas-viewport')),scene:rect(scene),overflow:document.documentElement.scrollWidth > innerWidth};
+        const viewport = root.querySelector('.canvas-viewport');
+        return {
+          header:rect(root.querySelector('.header')),footer:rect(root.querySelector('.bottom')),
+          viewport:rect(viewport),scene:rect(scene),scrollHeight:viewport.scrollHeight,
+          info:rect(scene.querySelector('.info-grid')),windows:rect(scene.querySelector('.window-callout')),
+          utilities:rect(scene.querySelector('.utilities')),overflow:document.documentElement.scrollWidth > innerWidth,
+        };
       });
       console.log(width, height, before);
       assert.equal(errors.length, 0, errors.join('\n'));
       assert.ok(before.scene.height > 100, 'House scene collapsed');
       assert.ok(before.scene.top >= before.header.bottom, 'Scene overlaps header');
-      assert.ok(before.scene.bottom <= before.footer.top + 1, 'Scene overlaps footer');
+      if (height <= 570) {
+        assert.ok(before.scrollHeight > before.viewport.height, 'Short viewport must scroll the scene');
+      } else {
+        assert.ok(before.scene.bottom <= before.footer.top + 1, 'Scene overlaps footer');
+      }
+      assert.ok(before.windows.top >= before.info.bottom, 'Window callout overlaps the weather and safety cards');
+      assert.ok(before.utilities.top >= before.info.bottom, 'Utilities overlap the weather and safety cards');
       assert.equal(before.overflow, false, 'Horizontal page overflow');
       const after = await page.evaluate(() => {
         const panel = window.testPanel;

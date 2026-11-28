@@ -8,7 +8,6 @@ from pathlib import Path
 from typing import Any, Iterable, Literal
 
 import yaml
-from jsonschema import Draft202012Validator, FormatChecker
 
 from .const import SOURCE_KINDS
 
@@ -70,6 +69,9 @@ def load_document(path: Path) -> Any:
 
 def load_schema(path: Path) -> dict[str, Any]:
     """Load and self-check one bundled JSON Schema."""
+    # jsonschema loads its bundled resources on first import. Validation runs in an executor.
+    from jsonschema import Draft202012Validator
+
     data = load_document(path)
     if not isinstance(data, dict):
         raise ValueError(f"Schema root must be an object: {path}")
@@ -109,6 +111,8 @@ def _validate_document(
     source_root: Path,
     forbid_bindings: bool,
 ) -> list[ValidationIssue]:
+    from jsonschema import Draft202012Validator, FormatChecker
+
     validator = Draft202012Validator(schema, format_checker=FormatChecker())
     relative_path = path.relative_to(source_root).as_posix()
     issues = [

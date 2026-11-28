@@ -279,8 +279,8 @@ class NikasHouseHero extends HTMLElement {
   _camera(ids) {
     const total = Array.isArray(ids) ? ids.length : 0;
     const ok = (Array.isArray(ids) ? ids : []).filter((id) => this._available(id)).length;
-    if (total === 0) return { label: "Камеры", detail: "Нет данных", tone: "grey", icon: "mdi:cctv-off" };
-    return { label: `Камеры ${ok}/${total}`, detail: ok === total ? "Онлайн" : "Проверить", tone: ok === total ? "green" : ok > 0 ? "orange" : "red", icon: "mdi:cctv" };
+    if (total === 0) return { label: "—", detail: "Нет данных", tone: "grey", icon: "mdi:cctv-off" };
+    return { label: `${ok}/${total}`, detail: ok === total ? "Доступны в HA" : "Проверить", tone: ok === total ? "green" : ok > 0 ? "orange" : "red", icon: "mdi:cctv" };
   }
 
   _access(id, label, kind = "door") {
@@ -334,6 +334,8 @@ class NikasHouseHero extends HTMLElement {
     const entities = this._config.entities ?? {};
     const routes = this._config.routes ?? {};
     const accessRoute = routes.access || routes.open;
+    const doorsRoute = routes.doors || accessRoute;
+    const windowsRoute = routes.windows || routes.open;
     const asset = this._config.asset || DEFAULT_ASSET;
     const security = this._security(entities.safety);
     const motion = this._binarySummary(entities.motion);
@@ -351,6 +353,7 @@ class NikasHouseHero extends HTMLElement {
     const heating = this._heating(entities.heating);
 
     const windowLabel = windows.available > 0 ? `${windows.active} открыто` : "Нет данных";
+    const windowDetail = windows.available > 0 && windows.missing ? ` · ${windows.detail}` : "";
     const now = new Date();
     const time = now.toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" });
     const date = now.toLocaleDateString("ru-RU", { day: "numeric", month: "long", year: "numeric" });
@@ -369,14 +372,14 @@ class NikasHouseHero extends HTMLElement {
       .info-grid{position:absolute;z-index:4;left:12px;right:12px;top:102px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
       .info-card{min-width:0;min-height:66px;border-radius:20px;padding:10px 14px;display:flex;align-items:center;gap:10px;text-align:left;appearance:none}.info-card[data-route]{cursor:pointer}.info-card ha-icon{--mdc-icon-size:25px;width:25px;height:25px;flex:0 0 25px}.info-copy{min-width:0;display:flex;flex-direction:column;line-height:1.12}.info-copy small{font-size:12px;font-weight:750;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.info-copy strong{margin-top:4px;font-size:20px;font-weight:850;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.info-copy em{margin-top:3px;font-size:12px;font-style:normal;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
       .zones{position:absolute;z-index:2;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}.zone{fill:none;stroke:var(--green);stroke-width:4;vector-effect:non-scaling-stroke;filter:drop-shadow(0 0 7px rgba(46,189,89,.34))}.zone.yellow{stroke:var(--yellow);filter:drop-shadow(0 0 7px rgba(255,191,0,.42))}.zone.orange{stroke:var(--orange);filter:drop-shadow(0 0 7px rgba(242,139,0,.42))}.zone.red{stroke:var(--red);filter:drop-shadow(0 0 7px rgba(229,57,53,.4))}.zone.grey{stroke:rgba(122,137,148,.6);filter:none}
-      .callout{position:absolute;z-index:4;border-radius:17px;padding:9px 12px;cursor:pointer;min-width:108px;appearance:none}.callout b{display:block;font-size:13px;color:var(--ink)}.callout span{display:block;margin-top:3px;font-size:12px;font-weight:800}.window-callout{left:7%;top:39%}.gate-callout{left:4%;top:59%}.door-callout{right:5%;top:56%}
+      .callout{position:absolute;z-index:4;border-radius:17px;padding:9px 12px;cursor:pointer;min-width:108px;appearance:none}.callout b{display:block;font-size:13px;color:var(--ink)}.callout span{display:block;margin-top:3px;font-size:12px;font-weight:800}.window-callout{left:7%;top:max(39%,286px)}.gate-callout{left:4%;top:max(59%,344px)}.door-callout{right:5%;top:56%}
       .utilities{position:absolute;z-index:4;left:12px;right:12px;bottom:12px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.utility-card{border-radius:17px;padding:8px 10px;min-height:60px;cursor:pointer;appearance:none;display:grid;align-content:center;justify-items:center;text-align:center}.utility-card span{font-size:12px;font-weight:700;line-height:1.15}.utility-card strong{min-width:0;max-width:100%;font-size:17px;font-weight:850;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
       [data-route]:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
       @media(max-width:600px){
         ha-card{border-radius:22px}.hero{height:var(--house-hero-available-height,calc(100dvh - 224px));min-height:0;max-height:none;background-size:cover;background-position:center 50%}
         .top-grid{gap:5px;left:8px;right:8px;top:8px}.status-card{box-sizing:border-box;height:92px;padding:5px 3px;gap:2px;border-radius:14px;flex-direction:column;justify-content:center;text-align:center}.status-card ha-icon{width:20px;flex:0 0 20px}.status-copy{width:100%;align-items:center}.status-copy small{font-size:12px}.status-copy strong{margin-top:2px;font-size:14px}.status-copy em{margin-top:2px;white-space:normal;line-height:12px;min-height:24px}
         .info-grid{left:8px;right:8px;top:108px;gap:6px}.info-card{min-height:58px;padding:7px 9px;gap:7px;border-radius:15px}.info-card ha-icon{--mdc-icon-size:21px;width:21px;height:21px;flex-basis:21px}.info-copy small{font-size:12px}.info-copy strong{font-size:17px}.info-copy em{font-size:12px}
-        .window-callout{left:5%;top:38%}.gate-callout{left:3%;top:57%}.door-callout{right:3%;top:55%}.callout{min-width:92px;padding:7px 8px}.callout b{font-size:12px}.callout span{font-size:12px}
+        .window-callout{left:5%;top:max(38%,268px)}.gate-callout{left:3%;top:max(57%,325px)}.door-callout{right:3%;top:55%}.callout{min-width:92px;padding:7px 8px}.callout b{font-size:12px}.callout span{font-size:12px}
         .utilities{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;left:8px;right:8px;bottom:8px}.utility-card{min-height:56px;padding:7px 8px}.utility-card strong{font-size:16px}
       }
       :host([standalone]){height:100%;min-height:0}
@@ -384,8 +387,8 @@ class NikasHouseHero extends HTMLElement {
     </style>
     <ha-card><div class="hero" aria-label="${escapeHtml(this._config.title || "Дом сейчас")}">
       <div class="top-grid">
-        ${this._card("mdi:window-open-variant","Окна",windows.value,windows.tone,routes.open,windows.detail)}
-        ${this._card("mdi:door-open","Двери",doors.value,doors.tone,accessRoute,doors.detail)}
+        ${this._card("mdi:window-open-variant","Окна",windows.value,windows.tone,windowsRoute,windows.detail)}
+        ${this._card("mdi:door-open","Двери",doors.value,doors.tone,doorsRoute,doors.detail)}
         ${this._card("mdi:lightbulb-group","Свет",lights.value,lights.tone,routes.lights,lights.detail)}
         ${this._card("mdi:motion-sensor","Движение",motion.value,motion.tone,routes.activity,motion.detail)}
         ${this._card("mdi:thermostat","Климат",climate.value,climate.tone,routes.climate,climate.detail)}
@@ -401,14 +404,14 @@ class NikasHouseHero extends HTMLElement {
         <rect class="zone ${gate.tone}" x="112" y="986" width="260" height="188" rx="14"></rect>
         <rect class="zone ${entrance.tone}" x="724" y="974" width="128" height="200" rx="14"></rect>
       </svg>
-      <button class="callout window-callout ${windows.tone}" data-route="${escapeHtml(routes.open)}" type="button"><b>Окна</b><span>${escapeHtml(windowLabel)}</span></button>
+      <button class="callout window-callout ${windows.tone}" data-route="${escapeHtml(windowsRoute)}" type="button"><b>Окна</b><span>${escapeHtml(windowLabel + windowDetail)}</span></button>
       <button class="callout gate-callout ${gate.tone}" data-route="${escapeHtml(accessRoute)}" type="button"><b>${escapeHtml(gate.label)}</b><span>${escapeHtml(gate.detail)}</span></button>
       <button class="callout door-callout ${entrance.tone}" data-route="${escapeHtml(accessRoute)}" type="button"><b>${escapeHtml(entrance.label)}</b><span>${escapeHtml(entrance.detail)}</span></button>
       <div class="utilities">
-        ${this._utility("Электросеть",power.tone,routes.electricity)}
+        ${this._utility("Электросеть",power.tone,routes.electricity,power.detail || power.label)}
         ${this._utility("Вода",water.tone,routes.water,water.label)}
-        ${this._utility("Интернет",internet.tone,routes.network)}
-        ${this._utility("Отопление",heating.tone,routes.heating)}
+        ${this._utility("Интернет",internet.tone,routes.network,internet.label)}
+        ${this._utility("Отопление",heating.tone,routes.heating,heating.detail || heating.label)}
       </div>
     </div></ha-card>`;
     commitStableMarkup(this.shadowRoot, markup);
@@ -428,7 +431,7 @@ if (!window.customCards.some((card) => card.type === ELEMENT_NAME)) {
 
 (() => {
   const ELEMENT_NAME = "nikas-house-panel";
-  const UI_VERSION = "1.0.3-beta003";
+  const UI_VERSION = "1.0.3-beta004";
   if (customElements.get(ELEMENT_NAME)) return;
 
   const MIN_SCALE = 0.75;
@@ -550,6 +553,7 @@ if (!window.customCards.some((card) => card.type === ELEMENT_NAME)) {
 
     set hass(value) {
       this._hass = value;
+      this.toggleAttribute("dark", Boolean(value?.themes?.darkMode));
       const hero = this.shadowRoot?.querySelector("nikas-house-main-hero");
       if (hero) hero.hass = value;
     }
@@ -625,9 +629,10 @@ if (!window.customCards.some((card) => card.type === ELEMENT_NAME)) {
           .app{position:absolute;inset:0;inline-size:100%;block-size:100%;min-inline-size:0;min-block-size:0;display:grid;grid-template-rows:calc(60px + env(safe-area-inset-top,0px)) minmax(0,1fr) calc(64px + env(safe-area-inset-bottom,0px));overflow:hidden;overscroll-behavior:none;container:nikas-panel / inline-size;background:var(--primary-background-color,#f4f6f8)}
           .header{z-index:20;min-inline-size:0;padding:env(safe-area-inset-top,0px) calc(12px + env(safe-area-inset-right,0px)) 0 calc(12px + env(safe-area-inset-left,0px));display:grid;grid-template-columns:52px minmax(0,1fr) 52px;align-items:center;background:color-mix(in srgb,var(--primary-background-color,#f4f6f8) 97%,transparent);border-bottom:1px solid color-mix(in srgb,var(--divider-color,#dfe3e8) 70%,transparent);backdrop-filter:blur(18px) saturate(130%);-webkit-backdrop-filter:blur(18px) saturate(130%)}
           .rail{width:44px;height:44px;border:1px solid color-mix(in srgb,var(--divider-color,#dfe3e8) 72%,transparent);border-radius:16px;display:grid;place-items:center;padding:0;background:var(--card-background-color,var(--ha-card-background,#fff));color:var(--primary-text-color,#111827);box-shadow:0 7px 20px rgba(23,45,76,.08);cursor:pointer;-webkit-tap-highlight-color:transparent}
-          #refresh{color:var(--primary-color,#03a9f4)}
-          #refresh.busy{color:var(--primary-color,#03a9f4)}#refresh.success{color:#43a047}#refresh.error{color:#e53935}#refresh:disabled{opacity:.72;cursor:wait}
-          #refresh.busy ha-icon{animation:nikas-house-refresh-spin .8s linear infinite}
+          #refresh{color:#000000}
+          :host([dark]) #refresh:not(.success):not(.error){color:#ffffff}
+          #refresh.success{color:#43a047}#refresh.error{color:#e53935}#refresh:disabled{opacity:.72;cursor:wait}
+          #refresh.busy ha-icon{animation:nikas-house-refresh-spin .9s linear infinite}
           @keyframes nikas-house-refresh-spin{to{transform:rotate(360deg)}}
           .rail:focus-visible,.tab:focus-visible{outline:2px solid var(--primary-color,#03a9f4);outline-offset:1px}
           .rail ha-icon{--mdc-icon-size:25px;width:25px;height:25px}
@@ -653,6 +658,7 @@ if (!window.customCards.some((card) => card.type === ELEMENT_NAME)) {
           @container nikas-panel (min-width:600px){nikas-house-main-hero{inset-inline:16px}}
           @container nikas-panel (min-width:1024px){nikas-house-main-hero{inset-inline:24px}}
           @container nikas-panel (max-width:359px){.header{grid-template-columns:48px minmax(0,1fr) 48px}.heading{width:100%;padding-inline:8px}.heading strong{font-size:21px}.heading span{font-size:13px}.tab{padding-left:2px;padding-right:2px}}
+          @media(max-height:570px){.work-canvas{min-height:582px}}
           @media(prefers-reduced-motion:reduce){.scale-status{transition:none}#refresh.busy ha-icon{animation:none;opacity:.58}}
         </style>
         <div class="app">

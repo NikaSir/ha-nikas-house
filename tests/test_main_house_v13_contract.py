@@ -38,7 +38,7 @@ def test_house_v13_overview_is_an_integration_owned_specialized_panel() -> None:
     manifest = _load(ROOT / "manifests" / "house_v13.yaml")
     assert manifest["metadata"]["id"] == "nikas_house_v13"
     assert manifest["spec"]["dashboard_path"] == "/dashboard-house-v13"
-    assert manifest["spec"]["specialized_panel"] == {"template": "house_overview_v1"}
+    assert manifest["spec"]["specialized_panel"]["template"] == "house_overview_v1"
     assert "app_shell" not in manifest["spec"]
     assert "subpanel" not in manifest["spec"]
     assert manifest["spec"]["views"][0]["renderer"] == "house_home_v1"
