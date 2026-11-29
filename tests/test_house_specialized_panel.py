@@ -81,6 +81,8 @@ def test_house_panel_spec_resolves_verified_semantics(tmp_path: Path) -> None:
     assert panel["hero"]["routes"]["doors"] == "/dashboard-house/doors-all"
     assert panel["hero"]["routes"]["windows"] == "/dashboard-house/windows-all"
     assert panel["hero"]["routes"]["access"] == "/dashboard-access-v1/home"
+    assert panel["hero"]["routes"]["climate"] == "/dashboard-zont#zones"
+    assert panel["hero"]["routes"]["heating"] == "/dashboard-zont"
     assert panel["hero"]["routes"]["water"] == "/dashboard-water"
 
 
@@ -131,6 +133,7 @@ def test_house_panel_keeps_fail_closed_route_without_private_inventory(
         "actions",
         "infrastructure",
     ]
+    assert panel["hero"]["routes"]["climate"] == "/dashboard-zont#zones"
     assert panel["hero"]["routes"]["water"] == "/dashboard-water"
 
 
@@ -152,7 +155,7 @@ def test_fail_closed_panel_ignores_an_invalid_mutable_route(tmp_path: Path) -> N
 
 def test_house_manifest_declares_integration_owned_specialized_panel() -> None:
     manifest = yaml.safe_load((ROOT / "manifests" / "house_v13.yaml").read_text(encoding="utf-8"))
-    assert manifest["metadata"]["version"] == "1.0.3-beta005"
+    assert manifest["metadata"]["version"] == "1.0.3-beta006"
     assert manifest["spec"]["specialized_panel"]["template"] == HOUSE_PANEL_TEMPLATE
     assert HOUSE_PANEL_WEB_COMPONENT == "nikas-house-panel"
 
@@ -161,7 +164,7 @@ def test_house_panel_uses_one_transform_owned_canvas_and_native_chrome() -> None
     frontend = (FRONTEND / "nikas-house-overview.js").read_text(encoding="utf-8")
 
     assert 'const ELEMENT_NAME = "nikas-house-panel"' in frontend
-    assert 'const UI_VERSION = "1.0.3-beta005"' in frontend
+    assert 'const UI_VERSION = "1.0.3-beta006"' in frontend
     assert frontend.count('class="canvas-viewport"') == 1
     assert frontend.count('class="work-canvas"') == 1
     assert "translate3d(${x}px, ${y}px, 0) scale(${scale})" in frontend

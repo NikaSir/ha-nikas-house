@@ -28,7 +28,12 @@ const housePath = '/dashboard-house-v13/home?return_to=/dashboard-actions/home';
         await page.evaluate(() => {
           const panel = document.body.appendChild(document.createElement('nikas-house-panel'));
           panel.panel = {config: {
-            hero: {routes: {open: '/dashboard-house/open', access: '/dashboard-access-v1/home'}},
+            hero: {routes: {
+              open: '/dashboard-house/open',
+              access: '/dashboard-access-v1/home',
+              climate: '/dashboard-zont#zones',
+              heating: '/dashboard-zont',
+            }},
             tabs: [{id: 'rooms', label: 'Помещения', path: '/dashboard-rooms-v11/rooms'}],
           }};
           panel.hass = {states: {}};
@@ -64,6 +69,12 @@ const housePath = '/dashboard-house-v13/home?return_to=/dashboard-actions/home';
       await resetLocation();
       await panel.locator('.gate-callout').tap();
       assert.equal(new URL(page.url()).pathname, '/dashboard-access-v1/home');
+      await resetLocation();
+      await panel.getByRole('button', {name: /^Климат/}).tap();
+      assert.equal(page.url(), 'https://ha.test/dashboard-zont#zones');
+      await resetLocation();
+      await panel.getByRole('button', {name: /^Отопление/}).tap();
+      assert.equal(page.url(), 'https://ha.test/dashboard-zont');
       await resetLocation();
       await panel.evaluate(element => element._setTransform(1.5, 0, 0));
       await windows.tap();
