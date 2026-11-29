@@ -8,16 +8,18 @@ dist="$frontend/dist"
 mkdir -p "$dist"
 
 build_panel() {
-  dependency=$1
-  entry=$2
-  output=$3
+  navigation=$1
+  dependency=$2
+  entry=$3
+  output=$4
   temporary="$output.tmp"
-  cp "$dependency" "$temporary"
+  cat "$navigation" "$dependency" > "$temporary"
   sed '1{/^import /d;}' "$entry" >> "$temporary"
   mv "$temporary" "$output"
 }
 
 build_panel \
+  "$frontend/nikas-ui.js" \
   "$frontend/nikas-house-hero.js" \
   "$frontend/nikas-house-overview.js" \
   "$dist/nikas-house-overview.js"
