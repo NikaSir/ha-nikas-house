@@ -12,8 +12,8 @@
 | Компонент | Значение |
 | --- | --- |
 | Домен | `nikas_house` |
-| Интеграция | `NikaS House` `0.1.5-beta006` |
-| Интерфейс | `UI v1.0.3-beta005` |
+| Интеграция | `NikaS House` `0.1.5-beta007` |
+| Интерфейс | `UI v1.0.3-beta006` |
 | Новый маршрут | `/dashboard-house-v13/home` |
 | Сохранённый действующий маршрут | `/dashboard-house-v12/home` |
 | Публикация | ветка `main`, без GitHub Releases |
@@ -40,6 +40,7 @@
 | Вода | `/dashboard-water` |
 | Электросеть | `/dashboard-lider` |
 | Интернет | `/dashboard-keenetic` |
+| Климат | `/dashboard-zont#zones` («Зоны», термоголовки) |
 | Отопление | `/dashboard-zont` |
 | Ворота и точки доступа | `/dashboard-access-v1/home` |
 

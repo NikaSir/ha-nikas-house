@@ -3,7 +3,7 @@ kind: PanelManifest
 metadata:
   id: nikas_house_v13
   title: Дом
-  version: 1.0.3-beta005
+  version: 1.0.3-beta006
   description: House-only specialized overview; all detail dashboards remain external navigation targets.
 spec:
   dashboard_path: /dashboard-house-v13
@@ -49,7 +49,7 @@ spec:
     access: /dashboard-access-v1/home
     activity: /dashboard-house/activity
     lights: /dashboard-house/lights
-    climate: /dashboard-house/climate
+    climate: /dashboard-zont#zones
     cameras: /dashboard-house/cameras
     weather: /dashboard-family/family-weather
     rooms: /dashboard-rooms-v11/rooms

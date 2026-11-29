@@ -1,5 +1,5 @@
 (() => {
-  const BOOTSTRAP_KEY = "__nikas_house_navigation_v1_0_3_beta005_b001";
+  const BOOTSTRAP_KEY = "__nikas_house_navigation_v1_0_3_beta006_b001";
   if (window[BOOTSTRAP_KEY]) return;
   window[BOOTSTRAP_KEY] = true;
 
@@ -463,7 +463,7 @@ if (!window.customCards.some((card) => card.type === ELEMENT_NAME)) {
 
 (() => {
   const ELEMENT_NAME = "nikas-house-panel";
-  const UI_VERSION = "1.0.3-beta005";
+  const UI_VERSION = "1.0.3-beta006";
   if (customElements.get(ELEMENT_NAME)) return;
 
   const MIN_SCALE = 0.75;
