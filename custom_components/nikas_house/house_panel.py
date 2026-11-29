@@ -23,6 +23,7 @@ from .runtime_renderer import (
     _render_manifest,
 )
 from .house_navigation import compile_navigation_registry
+from .heating_diagnostics import fill_zont_heating_diagnostics
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
@@ -220,6 +221,7 @@ def materialize_house_panel_spec(
 async def async_register_house_panel(hass: HomeAssistant, source_root: Path) -> None:
     """Register House beside an existing YAML owner without replacing it."""
     from homeassistant.components import frontend, panel_custom
+    from homeassistant.helpers import entity_registry as er
 
     domain_data = hass.data.setdefault(DOMAIN, {})
     owned_path = domain_data.get(HOUSE_PANEL_PATH)
@@ -258,6 +260,9 @@ async def async_register_house_panel(hass: HomeAssistant, source_root: Path) -> 
         )
         return
     panel_spec = materialize_house_panel_spec(panel_spec, url_path)
+    heating = panel_spec["hero"]["entities"]["heating"]
+    if heating:
+        fill_zont_heating_diagnostics(heating, er.async_get(hass), er.async_entries_for_device)
 
     await panel_custom.async_register_panel(
         hass=hass,

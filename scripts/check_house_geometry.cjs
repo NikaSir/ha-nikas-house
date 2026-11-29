@@ -28,13 +28,27 @@ const path = require('node:path');
         panel.panel = {config: {hero: {entities: {
           windows: ['binary_sensor.front_window', 'binary_sensor.rear_window'],
           climate: ['climate.current', 'climate.missing'],
-          water: 'sensor.drinking_water'
-        }, routes: {water: '/dashboard-water'}}, tabs: [{id:'home',label:'Дом',path:'/dashboard-house-v13/home'}]}};
+          water: 'sensor.drinking_water',
+          heating: {
+            main: 'binary_sensor.main',
+            reserve: 'binary_sensor.reserve',
+            main_temp: 'sensor.main_temperature',
+            pressure: 'sensor.heating_pressure',
+            main_error: 'sensor.main_error',
+            reserve_error: 'sensor.reserve_error',
+          }
+        }, routes: {water: '/dashboard-water', heating: '/dashboard-zont'}}, tabs: [{id:'home',label:'Дом',path:'/dashboard-house-v13/home'}]}};
         panel.hass = {themes: {darkMode: true}, states: {
           'binary_sensor.front_window': {state:'off'},
           'climate.current': {state:'heat', attributes:{hvac_action:'heating'}},
           'sensor.drinking_water': {state:'2.9'},
-          'sensor.irrigation': {state:'0'}
+          'sensor.irrigation': {state:'0'},
+          'binary_sensor.main': {state:'on'},
+          'binary_sensor.reserve': {state:'off'},
+          'sensor.main_temperature': {state:'44'},
+          'sensor.heating_pressure': {state:'2.1'},
+          'sensor.main_error': {state:'Ошибок нет'},
+          'sensor.reserve_error': {state:'Ошибок нет'},
         }};
         window.testPanel = panel;
       });
@@ -53,12 +67,18 @@ const path = require('node:path');
         window.testScene = scene;
         const windowCard = scene.querySelector('.status-card');
         const waterCard = scene.querySelector('[data-route="/dashboard-water"]');
+        const heatingCard = scene.querySelector('[data-route="/dashboard-zont"]');
+        const flame = heatingCard.querySelector('.boiler-flame');
         const detail = windowCard.querySelector('em');
         if (detail.textContent !== '1 без данных' || !windowCard.classList.contains('orange')) {
           throw new Error('Partial window coverage is not visible');
         }
         if (!waterCard.classList.contains('green') || !waterCard.textContent.includes('2,90 бар')) {
           throw new Error('Drinking-water pressure was not rendered');
+        }
+        if (!heatingCard.classList.contains('green') || !heatingCard.textContent.includes('Основной · 44 °C')
+            || flame.getAttribute('icon') !== 'mdi:fire' || getComputedStyle(flame).color !== 'rgb(229, 57, 53)') {
+          throw new Error('Normal active heating needs a green card and red flame');
         }
         if (detail.getBoundingClientRect().bottom > windowCard.getBoundingClientRect().bottom + 1) {
           throw new Error('Availability caption falls outside the window card');
@@ -86,6 +106,43 @@ const path = require('node:path');
       assert.ok(before.windows.top >= before.info.bottom, 'Window callout overlaps the weather and safety cards');
       assert.ok(before.utilities.top >= before.info.bottom, 'Utilities overlap the weather and safety cards');
       assert.equal(before.overflow, false, 'Horizontal page overflow');
+      if (width === 320) {
+        const scenarios = await page.evaluate(() => {
+          const panel = window.testPanel;
+          const card = window.testScene.querySelector('[data-route="/dashboard-zont"]');
+          const flame = card.querySelector('.boiler-flame');
+          const observed = (pressure, main, reserve, mainError, reserveError) => {
+            panel.hass = {...panel.hass, states: {...panel.hass.states,
+              'sensor.heating_pressure': {state: pressure},
+              'binary_sensor.main': {state: main},
+              'binary_sensor.reserve': {state: reserve},
+              'sensor.main_error': {state: mainError},
+              'sensor.reserve_error': {state: reserveError},
+            }};
+            return [card.classList[1], flame.dataset.active, card.querySelector('span').textContent,
+              getComputedStyle(flame).color, flame.getAttribute('aria-label')];
+          };
+          const ok = 'Ошибок нет';
+          return [
+            observed('1,6', 'off', 'off', ok, ok),
+            observed('1.59', 'off', 'on', ok, ok),
+            observed('1.5', 'off', 'off', ok, 'F.28'),
+            observed('unavailable', 'on', 'off', 'F.22', ok),
+            observed('2.1', 'unavailable', 'off', ok, 'unknown'),
+            observed('2.1x', 'off', 'off', ok, ok),
+          ];
+        });
+        const red = 'rgb(229, 57, 53)';
+        const grey = 'rgb(133, 146, 155)';
+        assert.deepEqual(scenarios, [
+          ['green', 'false', 'Ожидание', grey, 'Котлы в ожидании'],
+          ['orange', 'true', 'Давление 1,59 бар', red, 'Котёл активен'],
+          ['red', 'false', 'Ошибка резервного', grey, 'Котлы в ожидании'],
+          ['red', 'true', 'Ошибка основного', red, 'Котёл активен'],
+          ['grey', 'false', 'Нет данных', grey, 'Активность котлов неизвестна'],
+          ['grey', 'false', 'Нет данных', grey, 'Котлы в ожидании'],
+        ]);
+      }
       const after = await page.evaluate(() => {
         const panel = window.testPanel;
         panel.hass = {states: {

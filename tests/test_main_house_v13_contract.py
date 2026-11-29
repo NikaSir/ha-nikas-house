@@ -26,7 +26,7 @@ def test_house_contract_is_public_semantic_only() -> None:
     contract = _load(contract_path)
     assert contract["metadata"]["id"] == "house.home"
     roles = contract["spec"]["roles"]
-    assert len(roles) == 128
+    assert len(roles) == 131
     assert len(contract["spec"]["actions"]) == len(roles)
     assert contract["spec"]["presentation"]["role_order"] == list(roles)
     # The schema-mandated safety flag is named `invent_entity_ids`; reject only

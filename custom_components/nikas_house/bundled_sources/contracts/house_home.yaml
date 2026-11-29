@@ -1,6 +1,6 @@
 api_version: nikas.home-assistant/ui-contract/v1
 kind: UIContract
-metadata: {id: house.home, title: Дом, version: 0.1.0}
+metadata: {id: house.home, title: Дом, version: 0.1.1}
 spec:
   roles:
     safety_01: &sa {label: Безопасность, description: Verified main-panel role., required: true, allowed_domains: [binary_sensor]}
@@ -121,6 +121,9 @@ spec:
     heating_reserve: {<<: *bs, label: Резервный котёл}
     heating_main_temp: {<<: *sn, label: Температура основного котла}
     heating_reserve_temp: {<<: *sn, label: Температура резервного котла}
+    heating_pressure: {<<: *sn, label: Давление теплоносителя в барах, required: false}
+    heating_main_error: {<<: *sn, label: Ошибка основного котла, required: false}
+    heating_reserve_error: {<<: *sn, label: Ошибка резервного котла, required: false}
     car_683_alarm: {<<: *bs, label: 683-й · сигнализация}
     car_683_fuel: {<<: *sn, label: 683-й · топливо}
     car_130_alarm: {<<: *bs, label: 130-й · сигнализация}
@@ -254,6 +257,9 @@ spec:
   - {<<: *mi, id: more_info_heating_reserve, role: heating_reserve}
   - {<<: *mi, id: more_info_heating_main_temp, role: heating_main_temp}
   - {<<: *mi, id: more_info_heating_reserve_temp, role: heating_reserve_temp}
+  - {<<: *mi, id: more_info_heating_pressure, role: heating_pressure}
+  - {<<: *mi, id: more_info_heating_main_error, role: heating_main_error}
+  - {<<: *mi, id: more_info_heating_reserve_error, role: heating_reserve_error}
   - {<<: *mi, id: more_info_car_683_alarm, role: car_683_alarm}
   - {<<: *mi, id: more_info_car_683_fuel, role: car_683_fuel}
   - {<<: *mi, id: more_info_car_130_alarm, role: car_130_alarm}
@@ -386,6 +392,9 @@ spec:
     - heating_reserve
     - heating_main_temp
     - heating_reserve_temp
+    - heating_pressure
+    - heating_main_error
+    - heating_reserve_error
     - car_683_alarm
     - car_683_fuel
     - car_130_alarm

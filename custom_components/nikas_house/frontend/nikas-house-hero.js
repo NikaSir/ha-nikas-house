@@ -45,6 +45,17 @@ function numeric(value) {
   return Number.isFinite(parsed) ? parsed : null;
 }
 
+function pressureValue(value) {
+  const raw = String(value ?? "").trim();
+  return /^[+-]?(?:\d+(?:[.,]\d+)?|[.,]\d+)$/.test(raw) ? numeric(raw) : null;
+}
+
+function boilerFault(value) {
+  const raw = String(value ?? "").trim().toLowerCase();
+  if (BAD_STATES.has(raw)) return null;
+  return !["ошибок нет", "no errors", "0"].includes(raw);
+}
+
 function sameTreeShape(current, desired) {
   if (!current || !desired || current.nodeType !== desired.nodeType) return false;
   if (current.nodeType === Node.ELEMENT_NODE && current.tagName !== desired.tagName) return false;
@@ -168,8 +179,6 @@ class NikasHouseHero extends HTMLElement {
   _entity(id) { return id && this._hass?.states?.[id] ? this._hass.states[id] : null; }
   _state(id) { return this._entity(id)?.state ?? "unknown"; }
   _available(id) { return !BAD_STATES.has(String(this._state(id)).toLowerCase()); }
-  _countOn(ids) { return (Array.isArray(ids) ? ids : []).filter((id) => this._state(id) === "on").length; }
-  _countUnavailable(ids) { return (Array.isArray(ids) ? ids : []).filter((id) => !this._available(id)).length; }
 
   _summary(ids, activeWhen, knownWhen) {
     const source = new Set(Array.isArray(ids) ? ids : []);
@@ -231,9 +240,8 @@ class NikasHouseHero extends HTMLElement {
   }
 
   _water(id) {
-    const raw = String(this._state(id)).trim();
-    const pressure = /^[+-]?(?:\d+(?:[.,]\d+)?|[.,]\d+)$/.test(raw) ? Number(raw.replace(",", ".")) : NaN;
-    if (!Number.isFinite(pressure)) return { label: "Нет данных", tone: "grey" };
+    const pressure = pressureValue(this._state(id));
+    if (pressure === null) return { label: "Нет данных", tone: "grey" };
     if (pressure === 0) return { label: "Нет давления", tone: "red" };
     const label = `${pressure.toFixed(2).replace(".", ",")} бар`;
     return { label, tone: pressure >= 2.4 && pressure <= 3.1 ? "green" : "orange" };
@@ -246,22 +254,36 @@ class NikasHouseHero extends HTMLElement {
     return { label: "Нет данных", tone: "grey", detail: "Статус неизвестен", icon: "mdi:web-off" };
   }
 
-  _heating(cfg) {
-    if (!cfg || typeof cfg !== "object") return { label: "Нет данных", tone: "grey", detail: "", icon: "mdi:radiator-disabled" };
+  _heating(cfg = {}) {
     const main = this._state(cfg.main);
     const reserve = this._state(cfg.reserve);
-    const circuits = [cfg.radiators, cfg.floor, cfg.circulation].filter(Boolean);
-    const active = this._countOn(circuits);
-    const bad = this._countUnavailable(circuits);
-    const mainTemp = numeric(this._state(cfg.main_temp));
-    const reserveTemp = numeric(this._state(cfg.reserve_temp));
-    if (main === "on") return { label: "Активно", tone: "orange", detail: `Основной${mainTemp === null ? "" : ` · ${mainTemp.toFixed(0)} °C`}`, icon: "mdi:radiator" };
-    if (reserve === "on") return { label: "Активно", tone: "orange", detail: `Резервный${reserveTemp === null ? "" : ` · ${reserveTemp.toFixed(0)} °C`}`, icon: "mdi:radiator" };
-    if (active > 0) return { label: "Активно", tone: "orange", detail: "Контуры активны", icon: "mdi:radiator" };
-    if (BAD_STATES.has(String(main).toLowerCase()) || BAD_STATES.has(String(reserve).toLowerCase()) || bad > 0) {
-      return { label: "Нет данных", tone: "grey", detail: "Проверить отопление", icon: "mdi:radiator-disabled" };
+    const mainActive = main === "on";
+    const reserveActive = reserve === "on";
+    const active = mainActive || reserveActive;
+    const idle = main === "off" && reserve === "off";
+    const pressure = pressureValue(this._state(cfg.pressure));
+    const mainFault = boilerFault(this._state(cfg.main_error));
+    const reserveFault = boilerFault(this._state(cfg.reserve_error));
+
+    if (mainFault || reserveFault) {
+      const detail = mainFault && reserveFault
+        ? "Ошибки котлов"
+        : mainFault ? "Ошибка основного" : "Ошибка резервного";
+      return { active, idle, tone: "red", detail };
     }
-    return { label: "Ожидание", tone: "green", detail: "", icon: "mdi:radiator" };
+    if (pressure !== null && pressure < 1.6) {
+      return { active, idle, tone: "orange", detail: `Давление ${String(pressure).replace(".", ",")} бар` };
+    }
+    if (pressure === null || mainFault === null || reserveFault === null) {
+      return { active, idle, tone: "grey", detail: "Нет данных" };
+    }
+    if (!active) {
+      return { active, idle, tone: "green", detail: idle ? "Ожидание" : "Активность неизвестна" };
+    }
+    const name = mainActive ? "Основной" : "Резервный";
+    const temperature = numeric(this._state(mainActive ? cfg.main_temp : cfg.reserve_temp));
+    const detail = temperature === null ? name : `${name} · ${temperature.toFixed(0)} °C`;
+    return { active, idle, tone: "green", detail };
   }
 
   _weather(id) {
@@ -322,6 +344,13 @@ class NikasHouseHero extends HTMLElement {
     return `<button class="utility-card ${tone}" data-route="${escapeHtml(route)}" type="button"><strong>${escapeHtml(title)}</strong><span${detail ? "" : " hidden"}>${escapeHtml(detail || " ")}</span></button>`;
   }
 
+  _heatingUtility(heating, route) {
+    const flameLabel = heating.active
+      ? "Котёл активен"
+      : heating.idle ? "Котлы в ожидании" : "Активность котлов неизвестна";
+    return `<button class="utility-card ${heating.tone}" data-route="${escapeHtml(route)}" type="button"><strong class="heating-title">Отопление<ha-icon class="boiler-flame" icon="mdi:fire" role="img" aria-label="${flameLabel}" data-active="${heating.active}"></ha-icon></strong><span>${escapeHtml(heating.detail)}</span></button>`;
+  }
+
   _render() {
     if (!this._config || !this.shadowRoot) return;
     if (!this._hass) {
@@ -350,7 +379,7 @@ class NikasHouseHero extends HTMLElement {
     const power = this._power(entities.power);
     const water = this._water(entities.water);
     const internet = this._internet(entities.internet);
-    const heating = this._heating(entities.heating);
+    const heating = this._heating(entities.heating ?? {});
 
     const windowLabel = windows.available > 0 ? `${windows.active} открыто` : "Нет данных";
     const windowDetail = windows.available > 0 && windows.missing ? ` · ${windows.detail}` : "";
@@ -374,6 +403,7 @@ class NikasHouseHero extends HTMLElement {
       .zones{position:absolute;z-index:2;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}.zone{fill:none;stroke:var(--green);stroke-width:4;vector-effect:non-scaling-stroke;filter:drop-shadow(0 0 7px rgba(46,189,89,.34))}.zone.yellow{stroke:var(--yellow);filter:drop-shadow(0 0 7px rgba(255,191,0,.42))}.zone.orange{stroke:var(--orange);filter:drop-shadow(0 0 7px rgba(242,139,0,.42))}.zone.red{stroke:var(--red);filter:drop-shadow(0 0 7px rgba(229,57,53,.4))}.zone.grey{stroke:rgba(122,137,148,.6);filter:none}
       .callout{position:absolute;z-index:4;border-radius:17px;padding:9px 12px;cursor:pointer;min-width:108px;appearance:none}.callout b{display:block;font-size:13px;color:var(--ink)}.callout span{display:block;margin-top:3px;font-size:12px;font-weight:800}.window-callout{left:7%;top:max(39%,286px)}.gate-callout{left:4%;top:max(59%,344px)}.door-callout{right:5%;top:56%}
       .utilities{position:absolute;z-index:4;left:12px;right:12px;bottom:12px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.utility-card{border-radius:17px;padding:8px 10px;min-height:60px;cursor:pointer;appearance:none;display:grid;align-content:center;justify-items:center;text-align:center}.utility-card span{font-size:12px;font-weight:700;line-height:1.15}.utility-card strong{min-width:0;max-width:100%;font-size:17px;font-weight:850;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+      .heating-title{display:inline-flex;align-items:center;gap:4px}.heating-title .boiler-flame{--mdc-icon-size:16px;width:16px;height:16px;flex:0 0 16px;color:var(--grey)}.heating-title .boiler-flame[data-active="true"]{color:var(--red)}
       [data-route]:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
       @media(max-width:600px){
         ha-card{border-radius:22px}.hero{height:var(--house-hero-available-height,calc(100dvh - 224px));min-height:0;max-height:none;background-size:cover;background-position:center 50%}
@@ -411,7 +441,7 @@ class NikasHouseHero extends HTMLElement {
         ${this._utility("Электросеть",power.tone,routes.electricity,power.detail || power.label)}
         ${this._utility("Вода",water.tone,routes.water,water.label)}
         ${this._utility("Интернет",internet.tone,routes.network,internet.label)}
-        ${this._utility("Отопление",heating.tone,routes.heating,heating.detail || heating.label)}
+        ${this._heatingUtility(heating,routes.heating)}
       </div>
     </div></ha-card>`;
     commitStableMarkup(this.shadowRoot, markup);

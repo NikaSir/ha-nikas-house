@@ -159,6 +159,11 @@ def _hero_card(entities: Mapping[str, str], manifest: Mapping[str, Any]) -> dict
                 "circulation": entities["heating_circulation"],
                 "main_temp": entities.get("heating_main_temp"),
                 "reserve_temp": entities.get("heating_reserve_temp"),
+                **{
+                    field: entities[f"heating_{field}"]
+                    for field in ("dhw", "pressure", "main_error", "reserve_error")
+                    if f"heating_{field}" in entities
+                },
             },
             "access": {
                 "entrance": entities["access_entrance"],
