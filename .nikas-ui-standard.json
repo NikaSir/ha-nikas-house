@@ -35,10 +35,11 @@
   ],
   "production_entrypoint": "custom_components/nikas_house/frontend/dist/nikas-house-overview.js",
   "build_source_files": [
+    "custom_components/nikas_house/frontend/nikas-ui.js",
     "custom_components/nikas_house/frontend/nikas-house-hero.js",
     "custom_components/nikas_house/frontend/nikas-house-overview.js"
   ],
-  "ui_version": "1.0.3-beta004",
+  "ui_version": "1.0.3-beta005",
   "web_component": "nikas-house-panel",
   "bundle_contract": {
     "autonomous": true,
