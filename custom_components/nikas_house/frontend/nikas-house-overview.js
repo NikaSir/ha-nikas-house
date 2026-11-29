@@ -1,8 +1,8 @@
-import "/nikas_house/frontend/nikas-house-hero.js?build=v1_0_3_beta006_b001";
+import "/nikas_house/frontend/nikas-house-hero.js?build=v1_0_3_beta007_b001";
 
 (() => {
   const ELEMENT_NAME = "nikas-house-panel";
-  const UI_VERSION = "1.0.3-beta006";
+  const UI_VERSION = "1.0.3-beta007";
   if (customElements.get(ELEMENT_NAME)) return;
 
   const MIN_SCALE = 0.75;

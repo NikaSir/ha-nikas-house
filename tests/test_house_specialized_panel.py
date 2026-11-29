@@ -86,17 +86,21 @@ def test_house_panel_spec_resolves_verified_semantics(tmp_path: Path) -> None:
     assert panel["hero"]["routes"]["water"] == "/dashboard-water"
 
 
-def test_house_panel_accepts_verified_inventory_with_twelve_climate_sources(tmp_path: Path) -> None:
+def test_house_panel_accepts_legacy_inventory_without_optional_roles(tmp_path: Path) -> None:
     source = _source_tree(tmp_path)
     inventory_path, = (source / "inventory").glob("*.yaml")
     document = yaml.safe_load(inventory_path.read_text(encoding="utf-8"))
-    document["spec"]["bindings"].pop("house.home.climate_13")
+    for role in ("climate_13", "heating_pressure", "heating_main_error", "heating_reserve_error"):
+        document["spec"]["bindings"].pop(f"house.home.{role}")
     inventory_path.write_text(yaml.safe_dump(document), encoding="utf-8")
 
     panel = build_house_panel_spec(source)
 
     assert len(panel["hero"]["entities"]["climate"]) == 12
     assert panel["hero"]["entities"]["water"] == "sensor.water_drinking"
+    heating = panel["hero"]["entities"]["heating"]
+    assert heating["dhw"] == "sensor.heating_dhw"
+    assert {"pressure", "main_error", "reserve_error"}.isdisjoint(heating)
 
 
 def test_house_panel_uses_only_the_declared_parallel_route(tmp_path: Path) -> None:
@@ -155,7 +159,7 @@ def test_fail_closed_panel_ignores_an_invalid_mutable_route(tmp_path: Path) -> N
 
 def test_house_manifest_declares_integration_owned_specialized_panel() -> None:
     manifest = yaml.safe_load((ROOT / "manifests" / "house_v13.yaml").read_text(encoding="utf-8"))
-    assert manifest["metadata"]["version"] == "1.0.3-beta006"
+    assert manifest["metadata"]["version"] == "1.0.3-beta007"
     assert manifest["spec"]["specialized_panel"]["template"] == HOUSE_PANEL_TEMPLATE
     assert HOUSE_PANEL_WEB_COMPONENT == "nikas-house-panel"
 
@@ -164,7 +168,7 @@ def test_house_panel_uses_one_transform_owned_canvas_and_native_chrome() -> None
     frontend = (FRONTEND / "nikas-house-overview.js").read_text(encoding="utf-8")
 
     assert 'const ELEMENT_NAME = "nikas-house-panel"' in frontend
-    assert 'const UI_VERSION = "1.0.3-beta006"' in frontend
+    assert 'const UI_VERSION = "1.0.3-beta007"' in frontend
     assert frontend.count('class="canvas-viewport"') == 1
     assert frontend.count('class="work-canvas"') == 1
     assert "translate3d(${x}px, ${y}px, 0) scale(${scale})" in frontend
