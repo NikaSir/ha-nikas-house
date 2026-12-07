@@ -10,7 +10,7 @@ PACKAGE = ROOT / "custom_components" / "nikas_house"
 
 def test_release_is_house_only() -> None:
     manifest = json.loads((PACKAGE / "manifest.json").read_text(encoding="utf-8"))
-    assert manifest["version"] == "0.1.5-beta008"
+    assert manifest["version"] == "0.1.5-beta009"
     assert set(manifest["dependencies"]) == {"file_upload", "frontend", "http"}
     assert manifest["after_dependencies"] == ["lovelace"]
 

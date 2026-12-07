@@ -1,13 +1,20 @@
 from __future__ import annotations
 
+import asyncio
+import json
+import re
 import shutil
+import sys
 from pathlib import Path
+from types import SimpleNamespace
 
+import pytest
 import yaml
 
 from custom_components.nikas_house.house_panel import (
     HOUSE_PANEL_TEMPLATE,
     HOUSE_PANEL_WEB_COMPONENT,
+    async_register_house_panel,
     build_house_panel_spec,
     build_house_unavailable_panel_spec,
     materialize_house_panel_spec,
@@ -159,16 +166,65 @@ def test_fail_closed_panel_ignores_an_invalid_mutable_route(tmp_path: Path) -> N
 
 def test_house_manifest_declares_integration_owned_specialized_panel() -> None:
     manifest = yaml.safe_load((ROOT / "manifests" / "house_v13.yaml").read_text(encoding="utf-8"))
-    assert manifest["metadata"]["version"] == "1.0.3-beta007"
+    frontend = (FRONTEND / "nikas-house-overview.js").read_text(encoding="utf-8")
+    bundle = (FRONTEND / "dist/nikas-house-overview.js").read_text(encoding="utf-8")
+    const = (FRONTEND.parent / "const.py").read_text(encoding="utf-8")
+    contract = json.loads((ROOT / ".nikas-ui-standard.json").read_text(encoding="utf-8"))
+    ui_version = manifest["metadata"]["version"]
+    assert re.fullmatch(r"\d+\.\d+\.\d+(?:-beta\d{3})?", ui_version)
+    assert contract["ui_version"] == ui_version
+    assert f'const UI_VERSION = "{ui_version}"' in frontend
+    assert f'const UI_VERSION = "{ui_version}"' in bundle
+    build_version = ui_version.replace(".", "_").replace("-", "_")
+    assert f'HOUSE_PANEL_BUILD = "v{build_version}_b001"' in const
     assert manifest["spec"]["specialized_panel"]["template"] == HOUSE_PANEL_TEMPLATE
     assert HOUSE_PANEL_WEB_COMPONENT == "nikas-house-panel"
+
+
+@pytest.mark.parametrize("installed_version", ["0.9.9-beta123", None])
+def test_registration_passes_the_loaded_integration_version(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, installed_version: str | None,
+) -> None:
+    class IntegrationNotFound(Exception):
+        pass
+
+    calls = []
+
+    async def get_integration(hass, domain):
+        assert domain == "nikas_house"
+        if installed_version is None:
+            raise IntegrationNotFound
+        return SimpleNamespace(version=installed_version)
+
+    async def register_panel(**options):
+        calls.append(options)
+
+    async def run_executor(callback, *args):
+        return callback(*args)
+
+    monkeypatch.setitem(sys.modules, "homeassistant.components", SimpleNamespace(
+        frontend=SimpleNamespace(async_panel_exists=lambda *_: False),
+        panel_custom=SimpleNamespace(async_register_panel=register_panel),
+    ))
+    monkeypatch.setitem(sys.modules, "homeassistant.helpers", SimpleNamespace(
+        entity_registry=SimpleNamespace(async_get=lambda *_: None, async_entries_for_device=None),
+    ))
+    monkeypatch.setitem(sys.modules, "homeassistant.loader", SimpleNamespace(
+        async_get_integration=get_integration,
+        IntegrationNotFound=IntegrationNotFound,
+    ))
+    hass = SimpleNamespace(data={}, async_add_executor_job=run_executor)
+    asyncio.run(async_register_house_panel(hass, tmp_path / "missing-inventory"))
+
+    [registration] = calls
+    assert registration["frontend_url_path"] == HOUSE_PANEL_URL_PATH
+    assert registration["config"]["integration_version"] == installed_version
 
 
 def test_house_panel_uses_one_transform_owned_canvas_and_native_chrome() -> None:
     frontend = (FRONTEND / "nikas-house-overview.js").read_text(encoding="utf-8")
 
     assert 'const ELEMENT_NAME = "nikas-house-panel"' in frontend
-    assert 'const UI_VERSION = "1.0.3-beta007"' in frontend
     assert frontend.count('class="canvas-viewport"') == 1
     assert frontend.count('class="work-canvas"') == 1
     assert "translate3d(${x}px, ${y}px, 0) scale(${scale})" in frontend

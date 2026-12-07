@@ -222,6 +222,7 @@ async def async_register_house_panel(hass: HomeAssistant, source_root: Path) -> 
     """Register House beside an existing YAML owner without replacing it."""
     from homeassistant.components import frontend, panel_custom
     from homeassistant.helpers import entity_registry as er
+    from homeassistant.loader import IntegrationNotFound, async_get_integration
 
     domain_data = hass.data.setdefault(DOMAIN, {})
     owned_path = domain_data.get(HOUSE_PANEL_PATH)
@@ -264,6 +265,12 @@ async def async_register_house_panel(hass: HomeAssistant, source_root: Path) -> 
     if heating:
         fill_zont_heating_diagnostics(heating, er.async_get(hass), er.async_entries_for_device)
 
+    try:
+        version = (await async_get_integration(hass, DOMAIN)).version
+        integration_version = str(version) if version is not None else None
+    except IntegrationNotFound:
+        integration_version = None
+
     await panel_custom.async_register_panel(
         hass=hass,
         frontend_url_path=url_path,
@@ -276,6 +283,7 @@ async def async_register_house_panel(hass: HomeAssistant, source_root: Path) -> 
         handle_safe_area=True,
         config={
             "id": panel_spec["id"],
+            "integration_version": integration_version,
             "title": panel_spec["title"],
             "default_path": panel_spec["default_path"],
             "hero": panel_spec["hero"],

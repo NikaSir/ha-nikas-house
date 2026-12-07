@@ -5,7 +5,8 @@ Scope: the autonomous main House panel at the dedicated parallel route
 
 | Requirement | Status |
 |---|---|
-| NikaS UI Standard 2.2 / Navigation 1.2 documents and hashes | PASS |
+| NikaS UI Standard v2.2 / Navigation v1.3 document parity | PASS — pinned to `f2c934ab7279` |
+| Complete UI and integration version line and current Header styling | Browser regression on the production bundle. Installed Home Assistant and phone acceptance remain GAP |
 | One integration-owned route | PASS |
 | Existing YAML routes preserved | PASS |
 | Header and Bottom Tab Bar outside the work canvas | PASS |

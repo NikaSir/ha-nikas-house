@@ -12,6 +12,11 @@
 - Extend both snapshot schema copies with the optional parent relation. Update snapshot producers and validators together; older strict validators do not accept this new optional field.
 - Add regression coverage for child topology, inherited and overridden areas, missing parents, deterministic snapshots, and legacy HA registries.
 
+## 0.1.5-beta009 · UI 1.0.3-beta008
+
+- В заголовке видны полные версии панели и установленной интеграции.
+- Заголовок и кнопка обновления оформлены по актуальной редакции NikaS UI v2.2.
+
 ## 0.1.5-beta008 · UI 1.0.3-beta007
 
 - Плашка «Отопление» зелёная при штатной работе, оранжевая при давлении теплоносителя ниже 1,6 бар, красная при ошибке любого котла и серая при неполных данных без подтверждённого отклонения.
