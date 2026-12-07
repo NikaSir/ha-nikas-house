@@ -230,6 +230,7 @@ import "/nikas_house/frontend/nikas-house-hero.js?build=v1_0_3_beta007_b001";
           .refresh-status.visible{opacity:1;transform:translateY(0)}
           @container nikas-panel (min-width:600px){nikas-house-main-hero{inset-inline:16px}}
           @container nikas-panel (min-width:1024px){nikas-house-main-hero{inset-inline:24px}}
+          @container nikas-panel (max-width:399px){.heading span{letter-spacing:-.025em}}
           @container nikas-panel (max-width:359px){.header{grid-template-columns:48px minmax(0,1fr) 48px}.heading{width:100%;padding-inline:8px}.heading strong{font-size:20px}.tab{padding-left:2px;padding-right:2px}}
           @media(max-height:570px){.work-canvas{min-height:582px}}
           @media(prefers-reduced-motion:reduce){.scale-status{transition:none}#refresh.busy ha-icon{animation:none;opacity:.58}}
