@@ -11,6 +11,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 CONFIG_PATH = ROOT / ".nikas-ui-standard.json"
+# Canonical documents from NikaSir/ha-contract-generated-ui at f2c934ab72795ccdeff12c0eac39658c36382d03.
+STANDARD_SHA256 = "be66deb5712edbd6075cc09311fdcd94025434e26c7d1a996b22588bff5547d7"
+NAVIGATION_SHA256 = "26269e700cffa7cc1b0a2f93ff6314ed3d366f988460168c312324511f282423"
 
 
 def require(condition: bool, message: str) -> None:
@@ -42,7 +45,7 @@ def main() -> None:
         require("### 2.10 Peer status and selection are different facts" in knowledge_base, "knowledge base is missing the v2.2 peer-status lesson")
         require("### 2.13 Connection plaque and blue corner must use locked tokens" in knowledge_base, "knowledge base is missing the locked connection/decoration lesson")
     digest = hashlib.sha256(standard.encode("utf-8")).hexdigest()
-    require(digest == config.get("standard_sha256"), "local NikaS UI standard is not the canonical v2.2 copy")
+    require(digest == config.get("standard_sha256") == STANDARD_SHA256, "local NikaS UI standard is not the canonical v2.2 copy")
     # Registry integrity only: production layout needs the companion's browser evidence.
     geometry = config.get("connection_decoration_contract", {})
     require(geometry.get("version") == "1.1", "connection/decoration contract must be v1.1")
@@ -80,7 +83,7 @@ def main() -> None:
     navigation_contract = read_relative(config["navigation_contract_path"])
     navigation_digest = hashlib.sha256(navigation_contract.encode("utf-8")).hexdigest()
     require(
-        navigation_digest == config.get("navigation_contract_sha256"),
+        navigation_digest == config.get("navigation_contract_sha256") == NAVIGATION_SHA256,
         "local NikaS navigation contract is not the canonical copy",
     )
     frontend_delivery_path = config.get("frontend_delivery_path")
@@ -98,7 +101,7 @@ def main() -> None:
         "Center title plaque — open the immediate parent",
         "history.pushState()",
         "history.back()",
-        "exact form `UI vX.Y.Z`",
+        "exact form `UI vX.Y.Z / A.B.C`",
         "focus state and pressed response",
         "Data truth and command safety",
         "Production bundle and version coherence",

@@ -136,7 +136,7 @@ Header button. Use a button-specific state class and preserve plaque geometry.
 
 **Correct model:** one mounted button, four states:
 `idle → busy → success/error → idle`. Follow
-[Refresh Action Contract v1.1](NIKAS_REFRESH_ACTION_CONTRACT.md):
+[Refresh Action Contract v1.3](NIKAS_REFRESH_ACTION_CONTRACT.md):
 
 - busy begins immediately, lasts at least 900 ms and until the request settles;
 - explicit success shows green `mdi:check` for 1400 ms;
@@ -404,6 +404,51 @@ A function that constructs the full panel HTML for every `hass` update is a desi
 ### 6.3 One source of version truth
 
 UI/integration/contract/panel manifest/cache key must be coherent. A behavioral frontend change increments UI version and deterministic cache busting. CI must reject version drift.
+
+### 6.3.1 Version naming and complete display — decision 2026-09-16
+
+Integration and UI versions are separate identities; coherence means each matches
+its own declared build, not that their numbers are equal.
+
+- Integration beta format is exactly `MAJOR.MINOR.PATCH-betaNNN`, for example
+  `1.0.0-beta001` then `1.0.0-beta002`. Use the ASCII hyphen, lowercase
+  `beta` and exactly three digits. Start at `001` and increment sequentially
+  within the target stable version; never reuse a number for changed contents.
+- Stable integration versions have no beta suffix, for example `1.0.0`.
+  A new target stable version starts its own beta sequence.
+- Do not use `b001`, `beta1`, `beta.1`, `b005.99` or a commit hash as the
+  displayed release identity. Historical releases are not renamed.
+- Preserve the independent UI version lineage: `vMAJOR.MINOR.PATCH`, including
+  `v11.0.N` for the existing v11 line. If a panel already has an explicitly
+  versioned UI beta, show its complete `-betaNNN` suffix too; never hide it.
+- Show both complete identities on one line under the Header title, for example
+  `UI v0.9.11-beta004 / 1.9.11-beta007`. The integration version follows the slash.
+- Keep the `52px` title plaque and use the responsive type scale of the UI standard.
+  Verify the complete text at narrow panel widths.
+- The integration version must match the installed HA `manifest.json`.
+  UI metadata in the panel manifest, contract/configuration, generated bundle,
+  Header and deterministic cache identity must refer to the declared UI build.
+  This does not require adding unsupported UI fields to the HA manifest.
+- Full values remain readable on phone, tablet and desktop, at 100% and during
+  work-area zoom. Telemetry, tab changes and loss/recovery do not alter them.
+- Beta branches are permitted. Promotion to `main`/production requires separate
+  owner confirmation; green CI alone is not approval. Stable promotion follows
+  beta acceptance. This naming rule does not enable tags, Releases or a new
+  delivery channel in other repositories.
+
+**Blocking version acceptance checklist:**
+
+1. Check exact beta spelling, three digits, sequence and declared target version.
+2. Compare the installed integration manifest with its displayed full value.
+3. Compare UI metadata, Header, production bundle and cache/build identity.
+4. Verify both labelled identities are available and not clipped in every
+   mandatory viewport, including sidebar open/closed and zoom/reset.
+5. Check cold startup and post-update reopening for stale cached UI/version pairs.
+6. Record source commit, both versions, test evidence and explicit promotion
+   approval. Missing or mismatched identities block acceptance.
+
+Documentation alone grants no runtime PASS. Existing panels remain unverified
+against this addition until their own build and device evidence is recorded.
 
 ### 6.4 Generated production bundle
 

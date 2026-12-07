@@ -493,7 +493,7 @@ if (!window.customCards.some((card) => card.type === ELEMENT_NAME)) {
 
 (() => {
   const ELEMENT_NAME = "nikas-house-panel";
-  const UI_VERSION = "1.0.3-beta007";
+  const UI_VERSION = "1.0.3-beta008";
   if (customElements.get(ELEMENT_NAME)) return;
 
   const MIN_SCALE = 0.75;
@@ -691,17 +691,19 @@ if (!window.customCards.some((card) => card.type === ELEMENT_NAME)) {
           .app{position:absolute;inset:0;inline-size:100%;block-size:100%;min-inline-size:0;min-block-size:0;display:grid;grid-template-rows:calc(60px + env(safe-area-inset-top,0px)) minmax(0,1fr) calc(64px + env(safe-area-inset-bottom,0px));overflow:hidden;overscroll-behavior:none;container:nikas-panel / inline-size;background:var(--primary-background-color,#f4f6f8)}
           .header{z-index:20;min-inline-size:0;padding:env(safe-area-inset-top,0px) calc(12px + env(safe-area-inset-right,0px)) 0 calc(12px + env(safe-area-inset-left,0px));display:grid;grid-template-columns:52px minmax(0,1fr) 52px;align-items:center;background:color-mix(in srgb,var(--primary-background-color,#f4f6f8) 97%,transparent);border-bottom:1px solid color-mix(in srgb,var(--divider-color,#dfe3e8) 70%,transparent);backdrop-filter:blur(18px) saturate(130%);-webkit-backdrop-filter:blur(18px) saturate(130%)}
           .rail{width:44px;height:44px;border:1px solid color-mix(in srgb,var(--divider-color,#dfe3e8) 72%,transparent);border-radius:16px;display:grid;place-items:center;padding:0;background:var(--card-background-color,var(--ha-card-background,#fff));color:var(--primary-text-color,#111827);box-shadow:0 7px 20px rgba(23,45,76,.08);cursor:pointer;-webkit-tap-highlight-color:transparent}
-          #refresh{color:#000000}
+          #refresh{background:#ffffff;color:#000000}
+          :host([dark]) #refresh{background:color-mix(in srgb,var(--card-background-color,#1c1c1c) 8%,#1c1c1c)}
           :host([dark]) #refresh:not(.success):not(.error){color:#ffffff}
           #refresh.success{color:#43a047}#refresh.error{color:#e53935}#refresh:disabled{opacity:.72;cursor:wait}
           #refresh.busy ha-icon{animation:nikas-house-refresh-spin .9s linear infinite}
           @keyframes nikas-house-refresh-spin{to{transform:rotate(360deg)}}
           .rail:focus-visible,.tab:focus-visible{outline:2px solid var(--primary-color,#03a9f4);outline-offset:1px}
           .rail ha-icon{--mdc-icon-size:25px;width:25px;height:25px}
-          .heading{font:inherit;cursor:pointer;justify-self:center;width:min(360px,100%);height:52px;min-width:0;padding:5px 14px;border:1px solid color-mix(in srgb,var(--primary-color,#03a9f4) 24%,var(--divider-color,#dfe3e8));border-radius:16px;background:color-mix(in srgb,var(--primary-color,#03a9f4) 5%,var(--card-background-color,#fff));box-shadow:0 5px 16px rgba(23,45,76,.06);color:inherit;display:grid;place-content:center;text-align:center;line-height:1.08}
-          .heading strong,.heading span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-          .heading:focus-visible{outline:2px solid var(--primary-color);outline-offset:2px}.heading strong{font-size:23px;font-weight:800;letter-spacing:-.02em}
-          .heading span{margin-top:3px;font-size:14px;font-weight:560;line-height:1.2;color:var(--secondary-text-color,#6b7280)}
+          .heading{font:inherit;cursor:pointer;justify-self:center;width:min(360px,100%);height:52px;min-width:0;padding:5px 14px;border:1px solid color-mix(in srgb,var(--primary-color,#03a9f4) 12%,var(--divider-color,#dfe3e8));border-radius:16px;background:color-mix(in srgb,var(--primary-color,#03a9f4) 3%,var(--card-background-color,#fff));box-shadow:0 5px 16px rgba(23,45,76,.06);color:inherit;display:grid;grid-template-columns:minmax(0,1fr);align-content:center;text-align:center;line-height:1.08}
+          .heading strong{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:22px;font-weight:700}
+          .heading:focus-visible{outline:2px solid var(--primary-color,#03a9f4);outline-offset:2px}
+          .heading:active{background:color-mix(in srgb,var(--primary-color,#03a9f4) 13%,var(--card-background-color,#fff));border-color:color-mix(in srgb,var(--primary-color,#03a9f4) 42%,var(--divider-color,#dfe3e8));box-shadow:0 2px 7px rgba(23,45,76,.05)}
+          .heading span{display:block;white-space:nowrap;margin-top:3px;font-size:clamp(11px,calc(2.27px + 2.73cqw),14px);font-weight:500;line-height:1.2;color:var(--secondary-text-color,#6b7280)}
           .canvas-viewport{position:relative;min-width:0;min-height:0;overflow-x:hidden;overflow-y:auto;overscroll-behavior-x:none;overscroll-behavior-y:none;touch-action:pan-y;background:var(--primary-background-color,#f4f6f8)}
           .canvas-viewport.zoomed{overflow:hidden;overscroll-behavior:none;touch-action:none;user-select:none;-webkit-user-select:none}
           .work-canvas{position:absolute;inset:0;width:100%;min-width:0;min-height:0;transform-origin:0 0;transform:translate3d(0px,0px,0) scale(1);will-change:transform;contain:layout style;visibility:visible}
@@ -719,14 +721,15 @@ if (!window.customCards.some((card) => card.type === ELEMENT_NAME)) {
           .refresh-status.visible{opacity:1;transform:translateY(0)}
           @container nikas-panel (min-width:600px){nikas-house-main-hero{inset-inline:16px}}
           @container nikas-panel (min-width:1024px){nikas-house-main-hero{inset-inline:24px}}
-          @container nikas-panel (max-width:359px){.header{grid-template-columns:48px minmax(0,1fr) 48px}.heading{width:100%;padding-inline:8px}.heading strong{font-size:21px}.heading span{font-size:13px}.tab{padding-left:2px;padding-right:2px}}
+          @container nikas-panel (max-width:399px){.heading span{letter-spacing:-.025em}}
+          @container nikas-panel (max-width:359px){.header{grid-template-columns:48px minmax(0,1fr) 48px}.heading{width:100%;padding-inline:8px}.heading strong{font-size:20px}.tab{padding-left:2px;padding-right:2px}}
           @media(max-height:570px){.work-canvas{min-height:582px}}
           @media(prefers-reduced-motion:reduce){.scale-status{transition:none}#refresh.busy ha-icon{animation:none;opacity:.58}}
         </style>
         <div class="app">
           <header class="header">
             <button class="rail" id="menu" type="button" aria-label="Меню Home Assistant"><ha-icon icon="mdi:menu"></ha-icon></button>
-            <button class="heading" id="heading" type="button" aria-label="Дом сейчас — перейти к обзору"><strong>Дом сейчас</strong><span>Состояние · UI v${UI_VERSION}</span></button>
+            <button class="heading" id="heading" type="button" aria-label="Дом сейчас — перейти к обзору" aria-describedby="header-version"><strong>Дом сейчас</strong><span id="header-version">UI v${UI_VERSION} / —</span></button>
             <button class="rail" id="refresh" type="button" aria-label="Обновить"><ha-icon icon="mdi:refresh"></ha-icon></button>
           </header>
           <main class="canvas-viewport" aria-label="Рабочая область панели Дом">
@@ -806,6 +809,10 @@ if (!window.customCards.some((card) => card.type === ELEMENT_NAME)) {
       const config = this._config();
       const title = this.shadowRoot?.querySelector(".heading strong");
       if (title && config.title) title.textContent = config.title;
+      const versionLabel = this.shadowRoot?.getElementById("header-version");
+      const integrationVersion = config.integration_version || "—";
+      const versionText = `UI v${UI_VERSION} / ${integrationVersion}`;
+      if (versionLabel && versionLabel.textContent !== versionText) versionLabel.textContent = versionText;
 
       const hero = this.shadowRoot?.querySelector("nikas-house-main-hero");
       if (hero && config.hero && hero._nikasConfig !== config.hero) {

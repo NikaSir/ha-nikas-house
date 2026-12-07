@@ -3,16 +3,18 @@ const { chromium, webkit } = require('playwright');
 const fs = require('node:fs');
 const assert = require('node:assert/strict');
 const path = require('node:path');
+const {version: integrationVersion} = require('../custom_components/nikas_house/manifest.json');
+const {ui_version: uiVersion} = require('../.nikas-ui-standard.json');
 
 (async () => {
   const browserType = process.env.HOUSE_BROWSER === 'webkit' ? webkit : chromium;
   const browser = await browserType.launch({headless: true, executablePath: process.env.HOUSE_BROWSER_EXECUTABLE});
   try {
-    for (const [width, height] of [[320,700], [430,932], [932,430], [768,1024], [1024,768], [1440,900]]) {
+    for (const [width, height] of [[320,700], [359,700], [360,700], [430,932], [932,430], [768,1024], [1024,768], [1440,900]]) {
       const page = await browser.newPage({viewport: {width, height}});
       const errors = [];
       page.on('pageerror', error => errors.push(error.message));
-      await page.setContent('<style>html,body{margin:0;height:100%}ha-card{display:block}</style>');
+      await page.setContent('<style>html,body{margin:0;height:100%;--paper-font-body1_-_font-family:"DejaVu Sans",sans-serif}ha-card{display:block}</style>');
       await page.evaluate(() => {
         customElements.define('ha-card', class extends HTMLElement {
           constructor() {
@@ -22,10 +24,10 @@ const path = require('node:path');
         });
       });
       await page.addScriptTag({content: fs.readFileSync(path.join(__dirname, '../custom_components/nikas_house/frontend/dist/nikas-house-overview.js'), 'utf8')});
-      await page.evaluate(() => {
+      await page.evaluate(({integrationVersion}) => {
         const panel = document.createElement('nikas-house-panel');
         document.body.append(panel);
-        panel.panel = {config: {hero: {entities: {
+        panel.panel = {config: {integration_version: integrationVersion, hero: {entities: {
           windows: ['binary_sensor.front_window', 'binary_sensor.rear_window'],
           climate: ['climate.current', 'climate.missing'],
           water: 'sensor.drinking_water',
@@ -51,18 +53,59 @@ const path = require('node:path');
           'sensor.reserve_error': {state:'Ошибок нет'},
         }};
         window.testPanel = panel;
-      });
+      }, {integrationVersion});
       await page.waitForTimeout(100);
+      const versionLabel = await page.evaluate(({integrationVersion, uiVersion}) => {
+        const panel = window.testPanel;
+        const label = panel.shadowRoot.getElementById('header-version');
+        const text = label.textContent;
+        const range = document.createRange();
+        range.selectNodeContents(label);
+        const textBounds = range.getBoundingClientRect();
+        const bounds = label.getBoundingClientRect();
+        const style = getComputedStyle(label);
+        const panelConfig = panel.panel.config;
+        panel.panel = {config: {...panelConfig, integration_version: null}};
+        const fallback = label.textContent;
+        panel.panel = {config: panelConfig};
+        return {
+          text, expected: `UI v${uiVersion} / ${integrationVersion}`,
+          fallback, expectedFallback: `UI v${uiVersion} / —`,
+          clipped: textBounds.left < bounds.left - 1 || textBounds.right > bounds.right + 1,
+          textWidth: textBounds.width,
+          availableWidth: bounds.width,
+          fontFamily: style.fontFamily,
+          fontSize: parseFloat(style.fontSize),
+          fontWeight: style.fontWeight,
+          stable: panel.shadowRoot.getElementById('header-version') === label,
+        };
+      }, {integrationVersion, uiVersion});
+      assert.equal(versionLabel.text, versionLabel.expected);
+      assert.equal(versionLabel.fallback, versionLabel.expectedFallback);
+      assert.equal(
+        versionLabel.clipped,
+        false,
+        `Both versions must fit at ${width}px: ${versionLabel.textWidth}px in ${versionLabel.availableWidth}px, ${versionLabel.fontSize}px ${versionLabel.fontFamily}`,
+      );
+      const expectedFontSize = Math.max(11, Math.min(14, 11 + (width - 320) * 3 / 110));
+      assert.ok(Math.abs(versionLabel.fontSize - expectedFontSize) < 0.02);
+      assert.equal(versionLabel.fontWeight, '500');
+      assert.equal(versionLabel.stable, true, 'Version updates must preserve the title node');
       const before = await page.evaluate(() => {
         const root = window.testPanel.shadowRoot;
         const hero = root.querySelector('nikas-house-main-hero');
         const scene = hero.shadowRoot.querySelector('.hero');
         const refresh = root.querySelector('#refresh');
         const darkColor = getComputedStyle(refresh).color;
+        const darkBackground = getComputedStyle(refresh).backgroundColor;
         window.testPanel.hass = {...window.testPanel.hass, themes: {darkMode: false}};
         const lightColor = getComputedStyle(refresh).color;
         if (darkColor !== 'rgb(255, 255, 255)' || lightColor !== 'rgb(0, 0, 0)') {
           throw new Error('Incorrect refresh arrow colors: ' + darkColor + ' / ' + lightColor);
+        }
+        const lightBackground = getComputedStyle(refresh).backgroundColor;
+        if (lightBackground !== 'rgb(255, 255, 255)' || darkBackground === lightBackground) {
+          throw new Error('Incorrect refresh surfaces: ' + darkBackground + ' / ' + lightBackground);
         }
         window.testScene = scene;
         const windowCard = scene.querySelector('.status-card');
