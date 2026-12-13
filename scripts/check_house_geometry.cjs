@@ -33,7 +33,7 @@ const wideNavigationWidth = 940;
       page.on('pageerror', error => errors.push(error.message));
       await page.route('https://house.test/**', route => route.fulfill({contentType:'text/html', body:'<!doctype html>'}));
       await page.goto('https://house.test/dashboard-house-v13/home');
-      await page.setContent(`<style>html,body{margin:0;height:100%;--paper-font-body1_-_font-family:"DejaVu Sans",sans-serif}
+      await page.setContent(`<!doctype html><style>html,body{margin:0;height:100%;--paper-font-body1_-_font-family:"DejaVu Sans",sans-serif}
         body{display:grid;grid-template-columns:${sidebar}px minmax(0,1fr)}
         ha-panel,ha-card{display:block;position:relative;min-width:0}</style><aside></aside><ha-panel></ha-panel>`);
       await page.evaluate(() => {
