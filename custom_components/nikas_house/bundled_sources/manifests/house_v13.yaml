@@ -3,7 +3,7 @@ kind: PanelManifest
 metadata:
   id: nikas_house_v13
   title: Дом
-  version: 1.0.3-beta010
+  version: 1.0.3-beta011
   description: House-only specialized overview; all detail dashboards remain external navigation targets.
 spec:
   dashboard_path: /dashboard-house-v13
@@ -197,6 +197,8 @@ spec:
         heating_pressure: house.home.heating_pressure
         heating_main_error: house.home.heating_main_error
         heating_reserve_error: house.home.heating_reserve_error
+        heating_main_modulation: house.home.heating_main_modulation
+        heating_reserve_relay: house.home.heating_reserve_relay
         car_683_alarm: house.home.car_683_alarm
         car_683_fuel: house.home.car_683_fuel
         car_130_alarm: house.home.car_130_alarm

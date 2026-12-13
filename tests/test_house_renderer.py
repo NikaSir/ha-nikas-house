@@ -38,6 +38,8 @@ def _roles() -> dict[str, str]:
         "heating_pressure": "sensor.test_heating_pressure",
         "heating_main_error": "sensor.test_main_error",
         "heating_reserve_error": "sensor.test_reserve_error",
+        "heating_main_modulation": "sensor.test_ebus_modulation",
+        "heating_reserve_relay": "binary_sensor.test_relay_8_state",
         "car_683_alarm": "binary_sensor.test_car_683_alarm",
         "car_683_fuel": "sensor.test_car_683_fuel",
         "car_130_alarm": "binary_sensor.test_car_130_alarm",
@@ -211,6 +213,8 @@ def test_house_first_screen_is_visual_scene_with_live_semantic_sources() -> None
         "pressure": "sensor.test_heating_pressure",
         "main_error": "sensor.test_main_error",
         "reserve_error": "sensor.test_reserve_error",
+        "main_modulation": "sensor.test_ebus_modulation",
+        "reserve_relay": "binary_sensor.test_relay_8_state",
     }
     assert hero["entities"]["access"] == {
         "entrance": "binary_sensor.test_access_entrance",

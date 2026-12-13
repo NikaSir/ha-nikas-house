@@ -137,7 +137,7 @@ def test_house_status_uses_only_its_semantic_bindings() -> None:
     assert "this._binarySummary(entities.windows)" in bundle
 
 
-def test_house_utility_cards_include_a_separate_boiler_flame() -> None:
+def test_house_utility_cards_include_separate_gas_and_electric_indicators() -> None:
     bundle = (FRONTEND / "nikas-house-hero.js").read_text(encoding="utf-8")
 
     assert '_utility(title, tone, route, detail = "")' in bundle
@@ -151,6 +151,7 @@ def test_house_utility_cards_include_a_separate_boiler_flame() -> None:
     assert 'this._utility("Интернет",internet.tone,routes.network,internet.label)' in bundle
     assert 'this._heatingUtility(heating,routes.heating)' in bundle
     assert 'class="boiler-flame" icon="mdi:fire"' in bundle
+    assert 'class="boiler-reserve" icon="mdi:flash"' in bundle
     assert 'this._card("mdi:thermostat","Климат",climate.value,climate.tone,routes.climate,climate.detail)' in bundle
     assert "climateBad" not in bundle
     assert "climateActive" not in bundle

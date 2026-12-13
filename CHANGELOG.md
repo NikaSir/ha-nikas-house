@@ -12,6 +12,11 @@
 - Extend both snapshot schema copies with the optional parent relation. Update snapshot producers and validators together; older strict validators do not accept this new optional field.
 - Add regression coverage for child topology, inherited and overridden areas, missing parents, deterministic snapshots, and legacy HA registries.
 
+## 0.1.5-beta012 · UI 1.0.3-beta011
+
+- Значок пламени в «Доме» появляется при подтверждённой модуляции eBUS основного котла выше 0%. Значок молнии соответствует замкнутому реле №8 резервного электрокотла.
+- Источники подбираются из реестра ZONT или проверенного инвентаря. Отсутствие показаний отображается отдельно для каждого котла.
+
 ## 0.1.5-beta011 · UI 1.0.3-beta010
 
 - Добавлены вкладки «Обзор», «Помещения», «Телеметрия», «Статистика» и «Настройки». В компактной шапке показывается версия UI, обе версии доступны в настройках.
