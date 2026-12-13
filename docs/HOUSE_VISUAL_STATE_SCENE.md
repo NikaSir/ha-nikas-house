@@ -81,6 +81,19 @@ The shell and live scene DOM are created once. Home Assistant state updates patc
 4. **Semantic source** — the backend resolves only verified private `SemanticInventory` roles and sends a data-only panel config.
 5. **Navigation** — all detail routes come from `PanelManifest + NavigationContract`; the frontend invents no subsystem paths.
 
+## Desktop layout
+
+The wide work area has three columns. Counts, weather and time are on the
+left. Perimeter, cameras and utilities are on the right. The original 2:3
+photo is fitted to the available height and center-column width. The zone
+outlines and labels use the photo's source coordinates. The gate label moves
+below its outline when the rendered photo is short enough that a label above
+would overlap the window outline.
+
+Desktop layout uses the available panel width and falls back to the compact
+scene in short viewports. Browser acceptance covers 1440 × 900 and 1280 × 720
+with the Home Assistant sidebar open, as well as the compact phone scene.
+
 ## Truthfulness rules
 
 - `unknown` and `unavailable` never become green/normal.

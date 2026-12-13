@@ -45,11 +45,11 @@ def test_house_visual_scene_keeps_data_and_art_separate() -> None:
 
 def test_house_frontend_anchors_zones_in_source_image_space() -> None:
     frontend = (ROOT / "custom_components" / "nikas_house" / "frontend" / "nikas-house-hero.js").read_text(encoding="utf-8")
-    assert 'viewBox="0 0 1024 1536"' in frontend
+    assert 'viewBox="0 0 ${PHOTO_WIDTH} ${PHOTO_HEIGHT}"' in frontend
     assert 'preserveAspectRatio="xMidYMid slice"' in frontend
     assert "vector-effect:non-scaling-stroke" in frontend
     assert "camera-pill" not in frontend
-    assert "info-grid" in frontend
+    assert "info-stack" in frontend
     assert "Дата и время" in frontend
     assert "min < 125 || max > 275" in frontend
     assert "min < 150 || max > 265" in frontend
@@ -75,10 +75,10 @@ def test_house_visual_scene_is_daytime_light_and_mobile_first() -> None:
     assert "tabBar.getBoundingClientRect().top" in bundle
     assert "bottom - top" in bundle
 
-    # The photoreal daytime art is local and mobile-oriented; the live card keeps cover positioning.
+    # The same art covers the phone scene and fits in a dedicated desktop frame.
     assert asset_path.exists()
-    assert "background-size:cover" in bundle
-    assert "background-position:center 50%" in bundle
+    assert "center 50%/cover no-repeat" in bundle
+    assert "background-size:contain" in bundle
 
     # Opaque card surfaces follow the Home Assistant theme in the live photo scene.
     assert 'this.toggleAttribute("dark", Boolean(hass?.themes?.darkMode))' in bundle
@@ -89,12 +89,13 @@ def test_house_visual_scene_is_daytime_light_and_mobile_first() -> None:
     assert "flex-direction:column" in bundle
     assert "justify-content:center" in bundle
 
-    # Zones are calibrated in source-image coordinates and share its cover crop.
-    assert 'viewBox="0 0 1024 1536"' in bundle
+    # Zones and desktop callouts use one source coordinate system.
+    assert "const PHOTO_WIDTH = 1024" in bundle
+    assert "const PHOTO_HEIGHT = 1536" in bundle
     assert 'preserveAspectRatio="xMidYMid slice"' in bundle
-    assert 'x="182" y="738" width="170" height="158"' in bundle
-    assert 'x="112" y="986" width="260" height="188"' in bundle
-    assert 'x="724" y="974" width="128" height="200"' in bundle
+    assert "window: { x: 182, y: 738, width: 170, height: 158 }" in bundle
+    assert "gate: { x: 112, y: 986, width: 260, height: 188 }" in bundle
+    assert "door: { x: 724, y: 974, width: 128, height: 200 }" in bundle
 
 
 def test_house_visual_scene_point_patches_without_optional_indicator() -> None:
@@ -113,8 +114,8 @@ def test_house_visual_scene_point_patches_without_optional_indicator() -> None:
     assert "connection-secondary" not in bundle
     top = bundle[bundle.index('<div class="top-grid">'):bundle.index('</div>', bundle.index('<div class="top-grid">'))]
     assert top.index('"Окна"') < top.index('"Двери"') < top.index('"Свет"') < top.index('"Движение"') < top.index('"Климат"')
-    info = bundle[bundle.index('<div class="info-grid">'):bundle.index('<svg class="zones"')]
-    assert info.index("Погода") < info.index("Защита") < info.index("Дата и время") < info.index("Камеры")
+    overview = bundle[bundle.index('<div class="overview-cards">'):bundle.index('<div class="house-scene">')]
+    assert overview.index("Погода") < overview.index("Дата и время") < overview.index("Защита") < overview.index("Камеры")
     assert 'this._card(security.icon,"Безопасность",security.label,security.tone,routes.safety)' not in bundle
 
     # Meaningful mobile text never falls below the v1.7 12px floor.
@@ -140,15 +141,15 @@ def test_house_status_uses_only_its_semantic_bindings() -> None:
 def test_house_utility_cards_include_separate_gas_and_electric_indicators() -> None:
     bundle = (FRONTEND / "nikas-house-hero.js").read_text(encoding="utf-8")
 
-    assert '_utility(title, tone, route, detail = "")' in bundle
+    assert '_utility(title, tone, route, detail = "", icon = "")' in bundle
     assert '<button class="utility-card ${tone}"' in bundle
     assert ".utility-card{min-height:56px" in bundle
     assert ".utility-card strong{font-size:16px}" in bundle
     assert "utility-copy" not in bundle
-    assert "utility-card ha-icon" not in bundle
-    assert 'this._utility("Электросеть",power.tone,routes.electricity,powerDetail)' in bundle
-    assert 'this._utility("Вода",water.tone,routes.water,waterDetail)' in bundle
-    assert 'this._utility("Интернет",internet.tone,routes.network,internet.label)' in bundle
+    assert ".resource-icon{display:none}" in bundle
+    assert 'this._utility("Электросеть",power.tone,routes.electricity,powerDetail,"mdi:flash")' in bundle
+    assert 'this._utility("Вода",water.tone,routes.water,waterDetail,"mdi:water-outline")' in bundle
+    assert 'this._utility("Интернет",internet.tone,routes.network,internet.label,"mdi:wifi")' in bundle
     assert 'this._heatingUtility(heating,routes.heating)' in bundle
     assert 'class="boiler-flame" icon="mdi:fire"' in bundle
     assert 'class="boiler-reserve" icon="mdi:flash"' in bundle
@@ -162,6 +163,7 @@ def test_access_cards_use_the_verified_autonomous_access_route() -> None:
 
     assert "const accessRoute = routes.access || routes.open" in bundle
     assert '"Двери",doors.value,doors.tone,doorsRoute' in bundle
-    assert 'gate.tone}" data-route="${escapeHtml(accessRoute)}' in bundle
-    assert 'entrance.tone}" data-route="${escapeHtml(accessRoute)}' in bundle
-    assert 'windows.tone}" data-route="${escapeHtml(windowsRoute)}' in bundle
+    assert '{ kind: "gate", state: gate, title: gate.label, detail: gate.detail, route: accessRoute }' in bundle
+    assert '{ kind: "door", state: entrance, title: entrance.label, detail: entrance.detail, route: accessRoute }' in bundle
+    assert '{ kind: "window", state: windows, title: "Окна", detail: windowLabel + windowDetail, route: windowsRoute }' in bundle
+    assert 'data-route="${escapeHtml(route)}"' in bundle

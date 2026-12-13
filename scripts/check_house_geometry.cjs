@@ -23,7 +23,7 @@ const wideNavigationWidth = 940;
       [320,700], [359,700], [360,700], [430,932], [932,430], [768,1024], [1024,768],
       [1440,900,1440 - wideNavigationWidth + 1], [1440,900,1440 - wideNavigationWidth],
       [1440,900,1440 - wideNavigationWidth - 1],
-      [1440,900,256], [1440,900,56], [1920,1080,56],
+      [1280,720,256], [1440,900,256], [1440,900,56], [1920,1080,56],
     ];
     for (const [width, height, sidebar = 0] of sizes) {
       const panelWidth = width - sidebar;
@@ -171,16 +171,25 @@ const wideNavigationWidth = 940;
         }
         window.testWindowCard = windowCard;
         window.testWaterCard = waterCard;
-        const rect = el => { const r = el.getBoundingClientRect(); return {top:r.top,bottom:r.bottom,width:r.width,height:r.height}; };
+        const rect = el => el.getBoundingClientRect().toJSON();
         const viewport = root.querySelector('.canvas-viewport');
+        const photo = scene.querySelector('.house-scene');
+        const photoBounds = rect(photo);
+        const infoBottom = Math.max(...[...scene.querySelectorAll('.info-card')].map(card => rect(card).bottom));
+        const zones = [...photo.querySelectorAll('.zone')].map(rect);
+        const callouts = [...photo.querySelectorAll('.callout')].map(rect);
+        const railCards = selector => [...scene.querySelectorAll(selector)].map(rect);
         return {
           header:rect(root.querySelector('.header')),footer:rect(root.querySelector('.bottom')),
           viewport:rect(viewport),scene:rect(scene),scrollHeight:viewport.scrollHeight,
-          info:rect(scene.querySelector('.info-grid')),windows:rect(scene.querySelector('.window-callout')),
+          photo:photoBounds,photoFit:getComputedStyle(photo).backgroundSize.split(',').at(-1).trim(),
+          infoBottom,zones,callouts,
+          leftCards:railCards('.left-rail :is(.status-card,.info-card)'),
+          rightCards:railCards('.right-rail :is(.info-card,.utility-card)'),
           utilities:rect(scene.querySelector('.utilities')),overflow:document.documentElement.scrollWidth > innerWidth,
         };
       });
-      console.log(width, height, {sidebar, ...before});
+      console.log(`${width}×${height}, sidebar ${sidebar}: photo ${before.photoFit} ${Math.round(before.photo.width)}×${Math.round(before.photo.height)}`);
       assert.equal(errors.length, 0, errors.join('\n'));
       assert.ok(before.scene.height > 100, 'House scene collapsed');
       assert.ok(before.scene.top >= before.header.bottom, 'Scene overlaps header');
@@ -189,8 +198,35 @@ const wideNavigationWidth = 940;
       } else {
         assert.ok(before.scene.bottom <= before.footer.top + 1, 'Scene overlaps footer');
       }
-      assert.ok(before.windows.top >= before.info.bottom, 'Window callout overlaps the weather and safety cards');
-      assert.ok(before.utilities.top >= before.info.bottom, 'Utilities overlap the weather and safety cards');
+      if (wide && height >= 620) {
+        const { photo, zones, callouts, leftCards, rightCards, viewport } = before;
+        const close = (actual, expected, message) => assert.ok(Math.abs(actual - expected) <= 1, message);
+        assert.equal(before.photoFit, 'contain');
+        assert.ok(photo.height > 100, 'Desktop photo collapsed');
+        close(photo.width, photo.height * 2 / 3, 'Desktop photo changes the source aspect ratio');
+        assert.ok(photo.top >= viewport.top && photo.bottom <= viewport.bottom + 1, 'Photo is vertically clipped');
+        assert.equal(leftCards.length, 7);
+        assert.equal(rightCards.length, 6);
+        assert.ok(leftCards.every(card => card.right < photo.left && card.bottom <= viewport.bottom + 1));
+        assert.ok(rightCards.every(card => card.left > photo.right && card.bottom <= viewport.bottom + 1));
+        const coordinates = [[182, 738, 170, 158], [112, 986, 260, 188], [724, 974, 128, 200]];
+        for (const [index, [x, y, width, height]] of coordinates.entries()) {
+          const zone = zones[index], label = callouts[index];
+          close(zone.left, photo.left + x / 1024 * photo.width, 'Zone drifted horizontally');
+          close(zone.top, photo.top + y / 1536 * photo.height, 'Zone drifted vertically');
+          close(zone.width, width / 1024 * photo.width, 'Zone width does not follow the photo');
+          close(zone.height, height / 1536 * photo.height, 'Zone height does not follow the photo');
+          close(label.left + label.width / 2, zone.left + zone.width / 2, 'Callout drifted horizontally');
+          assert.ok(Math.min(Math.abs(label.bottom - zone.top), Math.abs(label.top - zone.bottom)) <= 7,
+            'Callout is detached from its zone');
+          assert.ok(label.left >= photo.left && label.right <= photo.right && label.top >= photo.top && label.bottom <= photo.bottom,
+            'Callout is clipped by the photo');
+        }
+      } else {
+        assert.equal(before.photoFit, 'cover');
+        assert.ok(before.callouts[0].top >= before.infoBottom, 'Window callout overlaps the compact information cards');
+        assert.ok(before.utilities.top >= before.infoBottom, 'Utilities overlap the compact information cards');
+      }
       assert.equal(before.overflow, false, 'Horizontal page overflow');
       const navigation = await page.evaluate(() => {
         const root = window.testPanel.shadowRoot;
@@ -401,7 +437,7 @@ const wideNavigationWidth = 940;
           }}}};
           const responsiveCards = () => Object.fromEntries([
             ['.window-callout', 'windows'], ['.gate-callout', 'gate'], ['.door-callout', 'door'],
-            ['.info-card:nth-child(2)', 'perimeter'], ['.info-card:last-child', 'cameras'],
+            ['.security-card', 'perimeter'], ['.cameras-card', 'cameras'],
           ].map(([selector, key]) => {
             const card = root.querySelector(selector);
             return [key, [getComputedStyle(card).backgroundColor, card.querySelector('span').textContent.trim().replace(/\s+/gu, ' ')]];

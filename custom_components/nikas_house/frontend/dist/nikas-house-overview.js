@@ -34,6 +34,13 @@ const ELEMENT_NAME = "nikas-house-main-hero";
 const DEFAULT_ASSET = "/nikas_house/frontend/assets/house-hero-photo-day-v3.webp?build=v1_0_0_b001";
 const GLOBAL_TABBAR_ID = "nikas-house-global-tabbar";
 const BAD_STATES = new Set(["unknown", "unavailable", "none", "null", ""]);
+const PHOTO_WIDTH = 1024;
+const PHOTO_HEIGHT = 1536;
+const PHOTO_ZONES = {
+  window: { x: 182, y: 738, width: 170, height: 158 },
+  gate: { x: 112, y: 986, width: 260, height: 188 },
+  door: { x: 724, y: 974, width: 128, height: 200 },
+};
 const MODULATION_MAX_AGE_MS = 120_000;
 const MODULATION_POLL_INTERVAL_MS = 60_000;
 
@@ -432,12 +439,14 @@ class NikasHouseHero extends HTMLElement {
     </button>`;
   }
 
-  _utility(title, tone, route, detail = "") {
-    return `<button class="utility-card ${tone}" data-route="${escapeHtml(route)}" type="button"><strong>${escapeHtml(title)}</strong><span${detail ? "" : " hidden"}>${escapeHtml(detail || " ")}</span></button>`;
+  _utility(title, tone, route, detail = "", icon = "") {
+    const symbol = icon ? `<ha-icon class="resource-icon" icon="${escapeHtml(icon)}" aria-hidden="true"></ha-icon>` : "";
+    return `<button class="utility-card ${tone}" data-route="${escapeHtml(route)}" type="button">${symbol}<strong>${escapeHtml(title)}</strong><span${detail ? "" : " hidden"}>${escapeHtml(detail || " ")}</span></button>`;
   }
 
   _heatingUtility(heating, route) {
     return `<button class="utility-card ${heating.tone}" data-route="${escapeHtml(route)}" type="button">
+      <ha-icon class="resource-icon" icon="mdi:radiator" aria-hidden="true"></ha-icon>
       <strong class="heating-title">Отопление<ha-icon class="boiler-flame" icon="mdi:fire" role="img" aria-label="Горелка основного котла работает"${heating.mainActive ? "" : " hidden"}></ha-icon><ha-icon class="boiler-reserve" icon="mdi:flash" role="img" aria-label="Резервный котёл работает (реле № 8)"${heating.reserveActive ? "" : " hidden"}></ha-icon></strong>
       <span>${escapeHtml(heating.detail)}</span>
     </button>`;
@@ -481,13 +490,18 @@ class NikasHouseHero extends HTMLElement {
       windowLabel = windows.active === 0 && windows.missing === 0 ? "Все закрыты" : `${windows.active} открыто`;
     }
     const windowDetail = windows.available > 0 && windows.missing ? ` · ${windows.detail}` : "";
+    const markers = [
+      { kind: "window", state: windows, title: "Окна", detail: windowLabel + windowDetail, route: windowsRoute },
+      { kind: "gate", state: gate, title: gate.label, detail: gate.detail, route: accessRoute },
+      { kind: "door", state: entrance, title: entrance.label, detail: entrance.detail, route: accessRoute },
+    ];
     const now = new Date();
     const time = now.toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" });
     const date = now.toLocaleDateString("ru-RU", { day: "numeric", month: "long", year: "numeric" });
 
     const markup = `<style>
       :host{
-        display:block;container-type:inline-size;
+        display:block;container:house-hero/inline-size;
         --green:#22683a;--yellow:#916100;--orange:#a74b0b;--red:#b83033;--blue:#007b9e;--grey:#62615f;
         --ink:#191919;--muted:#575757;--scene-card:#fbfbfb;--scene-border:#d9d8d6;--scene-frame:#efeeec;
         --green-surface:#e4f2e6;--green-border:#a9caae;
@@ -508,7 +522,11 @@ class NikasHouseHero extends HTMLElement {
         --zone-green:#81c78c;
       }
       ha-card{overflow:hidden;border-radius:14px;background:var(--scene-frame);border:1px solid var(--scene-border);box-shadow:0 0 0 4px var(--scene-frame)}
-      .hero{position:relative;height:760px;min-height:calc(100svh - 166px);max-height:850px;overflow:hidden;background:linear-gradient(180deg,rgba(255,255,255,.16),rgba(255,255,255,0) 30%,rgba(255,255,255,.06) 76%,rgba(235,248,255,.18)),url("${escapeHtml(asset)}") center 50%/cover no-repeat;color:var(--ink);font-family:var(--paper-font-body1_-_font-family,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif)}
+      .hero{position:relative;height:760px;min-height:calc(100svh - 166px);max-height:850px;overflow:hidden;color:var(--ink);font-family:var(--paper-font-body1_-_font-family,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif)}
+      .house-scene{position:absolute;inset:0;isolation:isolate;background:linear-gradient(180deg,rgba(255,255,255,.16),rgba(255,255,255,0) 30%,rgba(255,255,255,.06) 76%,rgba(235,248,255,.18)),url("${escapeHtml(asset)}") center 50%/cover no-repeat}
+      .overview-cards{--info-inset:12px;--info-top:102px;--info-gap:8px;position:absolute;z-index:4;inset:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:var(--info-top) auto auto minmax(0,1fr);column-gap:var(--info-gap);padding-inline:var(--info-inset);pointer-events:none}
+      .overview-rail,.info-stack{display:contents}
+      .overview-cards button{pointer-events:auto}
       button{font:inherit;color:inherit}
       .top-grid{position:absolute;z-index:4;left:12px;right:12px;top:12px;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
       .status-card,.float-card,.utility-card,.callout{border:1px solid var(--scene-border);background:var(--scene-card);border-radius:12px}
@@ -523,53 +541,116 @@ class NikasHouseHero extends HTMLElement {
       .status-card ha-icon,.info-card ha-icon{color:var(--status-tone)}
       .status-card:is(.orange,.red,.grey) em{color:var(--status-tone)}
       :is(.info-card.green,.info-card.orange,.info-card.red,.info-card.grey) strong,.utility-card span,.callout span{color:var(--status-tone)}
-      .info-grid{position:absolute;z-index:4;left:12px;right:12px;top:102px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+      .info-card{grid-row:2}.weather-card,.date-card{grid-column:1}.security-card,.cameras-card{grid-column:2}.date-card,.cameras-card{grid-row:3;margin-top:var(--info-gap)}
       .info-card{min-width:0;min-height:66px;border-radius:16px;padding:10px 14px;display:flex;align-items:center;gap:10px;text-align:left;appearance:none}.info-card[data-route]{cursor:pointer}.info-card ha-icon{--mdc-icon-size:25px;width:25px;height:25px;flex:0 0 25px}.info-copy{min-width:0;display:flex;flex-direction:column;line-height:1.12}.info-copy small{font-size:12px;font-weight:750;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.info-copy strong{margin-top:4px;font-size:20px;font-weight:850;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.info-copy em{margin-top:3px;font-size:12px;font-style:normal;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
       .zones{position:absolute;z-index:2;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}.zone{fill:none;stroke:var(--zone-green);stroke-width:4;vector-effect:non-scaling-stroke;filter:drop-shadow(0 0 7px rgba(46,189,89,.34))}.zone.yellow{stroke:var(--yellow);filter:drop-shadow(0 0 7px rgba(255,191,0,.42))}.zone.orange{stroke:var(--orange);filter:drop-shadow(0 0 7px rgba(242,139,0,.42))}.zone.red{stroke:var(--red);filter:drop-shadow(0 0 7px rgba(229,57,53,.4))}.zone.grey{stroke:var(--orange);stroke-dasharray:6 4;filter:none}
       .callout{position:absolute;z-index:4;padding:9px 12px;cursor:pointer;min-width:108px;appearance:none}.callout b{display:block;font-size:13px;color:var(--ink)}.callout span{display:block;margin-top:3px;font-size:12px;font-weight:800}.window-callout{left:7%;top:max(39%,286px)}.gate-callout{left:4%;top:max(59%,344px)}.door-callout{right:5%;top:56%}
       .utilities{position:absolute;z-index:4;left:12px;right:12px;bottom:12px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.utility-card{padding:8px 10px;min-height:60px;cursor:pointer;appearance:none;display:grid;align-content:center;justify-items:center;text-align:center}
       .utility-card span{padding:3px 0;font-size:12px;font-weight:700;line-height:1.15}
       .utility-card strong{margin-top:3px;min-width:0;max-width:100%;font-size:17px;font-weight:700;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+      .resource-icon{display:none}
       .heating-title{display:inline-flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:4px}
       .heating-title ha-icon{--mdc-icon-size:16px;width:16px;height:16px;flex:0 0 16px;color:var(--orange)}
       [data-route]:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
-      @container(max-width:600px){
-        .hero{height:var(--house-hero-available-height,calc(100dvh - 224px));min-height:0;max-height:none;background-size:cover;background-position:center 50%}
+      @container house-hero (max-width:600px){
+        .hero{height:var(--house-hero-available-height,calc(100dvh - 224px));min-height:0;max-height:none}
         .top-grid{gap:4px;left:6px;right:6px;top:8px}.status-card{box-sizing:border-box;height:92px;padding:5px 0;gap:2px;flex-direction:column;justify-content:center;text-align:center}.status-card ha-icon{width:20px;flex:0 0 20px}.status-copy{width:100%;align-items:center}.status-copy small{font-size:12px;max-width:100%}.status-copy strong{margin-top:2px;font-size:14px}.status-copy em{margin-top:2px;white-space:normal;line-height:12px;min-height:24px;letter-spacing:-.04em}
-        .info-grid{left:8px;right:8px;top:108px;gap:6px}.info-card{min-height:58px;padding:7px 9px;gap:7px}.info-card ha-icon{--mdc-icon-size:21px;width:21px;height:21px;flex-basis:21px}.info-copy small{font-size:12px}.info-copy strong{font-size:17px}.info-copy em{font-size:12px}
+        .overview-cards{--info-inset:8px;--info-top:108px;--info-gap:6px}.info-card{min-height:58px;padding:7px 9px;gap:7px}.info-card ha-icon{--mdc-icon-size:21px;width:21px;height:21px;flex-basis:21px}.info-copy small{font-size:12px}.info-copy strong{font-size:17px}.info-copy em{font-size:12px}
         .window-callout{left:5%;top:max(38%,268px)}.gate-callout{left:3%;top:max(57%,325px)}.door-callout{right:3%;top:55%}.callout{min-width:92px;padding:7px 8px}.callout b{font-size:12px}.callout span{font-size:12px}
         .utilities{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;left:8px;right:8px;bottom:8px}.utility-card{min-height:56px;padding:7px 8px}.utility-card strong{font-size:16px}
       }
-      :host([standalone]){height:100%;min-height:0}
+      :host([standalone]){height:100%;min-height:0;container-type:size}
       :host([standalone]) ha-card,:host([standalone]) .hero{height:100%;min-height:0;max-height:none}
+      :host([standalone]) .hero{
+        --photo-width:min(48%,calc(100cqh * ${PHOTO_WIDTH / PHOTO_HEIGHT}));
+        --rail-gap:clamp(12px,1.8cqw,24px);
+        --card-gap:clamp(8px,1.25cqh,10px);
+        --counter-height:clamp(56px,8.5cqh,73px);
+        --info-height:clamp(64px,11cqh,88px);
+        --utility-height:clamp(56px,10cqh,80px);
+      }
+      @media(min-height:620px){
+        @container house-hero (min-width:908px){
+          :host([standalone]) ha-card{border:0;background:transparent;box-shadow:none;overflow:visible}
+          :host([standalone]) .overview-cards{
+            grid-template-columns:minmax(0,1fr) var(--photo-width) minmax(0,1fr);
+            grid-template-rows:auto;align-items:start;gap:var(--rail-gap);padding:0 2px;
+          }
+          :host([standalone]) :is(.overview-rail,.info-stack,.top-grid,.utilities){display:grid;gap:var(--card-gap);min-width:0}
+          :host([standalone]) .right-rail{grid-column:3}
+          :host([standalone]) :is(.top-grid,.utilities){position:static;grid-template-columns:minmax(0,1fr)}
+          :host([standalone]) :is(.left-rail .info-stack,.utilities){margin-top:5px}
+          :host([standalone]) .status-card{box-sizing:border-box;height:var(--counter-height);padding:9px 14px;gap:12px;border-radius:12px}
+          :host([standalone]) .status-copy{flex:1;display:grid;grid-template-columns:minmax(0,1fr) auto;align-content:center;align-items:center;column-gap:4px}
+          :host([standalone]) .status-copy small{grid-row:1 / 3;font-size:14px}
+          :host([standalone]) .status-copy strong{margin:0;text-align:right;font-size:23px}
+          :host([standalone]) .status-copy em{grid-column:2;margin-top:2px;text-align:right}
+          :host([standalone]) .info-card{box-sizing:border-box;grid-area:auto;margin:0;min-height:var(--info-height);padding:10px 14px;border-radius:12px}
+          :host([standalone]) .info-copy small{font-size:14px;color:var(--ink)}
+          :host([standalone]) .utility-card{grid-template-columns:24px minmax(0,1fr);column-gap:10px;justify-items:start;align-items:center;min-height:var(--utility-height);padding:9px 14px;text-align:left}
+          :host([standalone]) .utility-card strong{min-width:0;white-space:normal;margin:0;font-size:14px}
+          :host([standalone]) .utility-card span{padding:0;margin-top:3px;font-size:17px}
+          :host([standalone]) .resource-icon{display:block;color:var(--status-tone);grid-row:1 / span 2}
+          :host([standalone]) .utility-card>strong,:host([standalone]) .utility-card>span{grid-column:2}
+          :host([standalone]) .house-scene{
+            inset:0 auto auto 50%;width:var(--photo-width);aspect-ratio:${PHOTO_WIDTH}/${PHOTO_HEIGHT};
+            transform:translateX(-50%);background-size:contain;border-radius:12px;
+          }
+          :host([standalone]) .callout{
+            left:clamp(23%,var(--marker-x),77%);right:auto;top:var(--marker-top);
+            min-width:0;min-height:44px;width:max-content;max-width:44%;
+            transform:translate(-50%,calc(-100% - 6px));padding:5px 8px;border-radius:8px;
+          }
+          :host([standalone]) .gate-callout{top:var(--marker-bottom);transform:translate(-50%,6px)}
+        }
+        /* The gap above the gate fits its label once the photo is 805px tall. */
+        @container house-hero (min-width:1118px) and (min-height:805px){
+          :host([standalone]) .gate-callout{
+            top:var(--marker-top);transform:translate(-50%,calc(-100% - 3px));
+          }
+        }
+      }
     </style>
     <ha-card><div class="hero" aria-label="${escapeHtml(this._config.title || "Дом сейчас")}">
-      <div class="top-grid">
-        ${this._card(windows.active ? "mdi:window-open-variant" : "mdi:window-closed-variant","Окна",windows.value,windows.tone,windowsRoute,windows.detail || "открыто")}
-        ${this._card(doors.active ? "mdi:door-open" : "mdi:door-closed","Двери",doors.value,doors.tone,doorsRoute,doors.detail || "открыто")}
-        ${this._card("mdi:lightbulb-group","Свет",lights.value,lights.tone,routes.lights,lights.detail || "вкл.")}
-        ${this._card("mdi:motion-sensor","Движение",motion.value,motion.tone,routes.activity,motion.detail || (motion.active ? "есть" : "нет"))}
-        ${this._card("mdi:thermostat","Климат",climate.value,climate.tone,routes.climate,climate.detail)}
+      <div class="overview-cards">
+        <div class="overview-rail left-rail">
+          <div class="top-grid">
+            ${this._card(windows.active ? "mdi:window-open-variant" : "mdi:window-closed-variant","Окна",windows.value,windows.tone,windowsRoute,windows.detail || "открыто")}
+            ${this._card(doors.active ? "mdi:door-open" : "mdi:door-closed","Двери",doors.value,doors.tone,doorsRoute,doors.detail || "открыто")}
+            ${this._card("mdi:lightbulb-group","Свет",lights.value,lights.tone,routes.lights,lights.detail || "вкл.")}
+            ${this._card("mdi:motion-sensor","Движение",motion.value,motion.tone,routes.activity,motion.detail || (motion.active ? "есть" : "нет"))}
+            ${this._card("mdi:thermostat","Климат",climate.value,climate.tone,routes.climate,climate.detail)}
+          </div>
+          <div class="info-stack">
+            <button class="info-card float-card weather-card ${weather.tone}" data-route="${escapeHtml(routes.weather)}" type="button"><ha-icon icon="${escapeHtml(weather.icon)}"></ha-icon><span class="info-copy"><small>Погода</small><strong>${escapeHtml(weather.label)}</strong><em>${escapeHtml(weather.detail)}</em></span></button>
+            <div class="info-card float-card date-card blue"><ha-icon icon="mdi:calendar-clock"></ha-icon><span class="info-copy"><small>Дата и время</small><strong>${escapeHtml(time)}</strong><em>${escapeHtml(date)}</em></span></div>
+          </div>
+        </div>
+        <div class="overview-rail right-rail">
+          <div class="info-stack">
+            <button class="info-card float-card security-card ${security.tone}" data-route="${escapeHtml(routes.safety)}" type="button"><ha-icon icon="${escapeHtml(security.icon)}"></ha-icon><span class="info-copy"><small>Защита</small><strong>${escapeHtml(security.label)}</strong><em>${escapeHtml(security.detail || "Состояние дома")}</em></span></button>
+            <button class="info-card float-card cameras-card ${cameras.tone}" data-route="${escapeHtml(routes.cameras)}" type="button"><ha-icon icon="${escapeHtml(cameras.icon)}"></ha-icon><span class="info-copy"><small>Камеры</small><strong>${escapeHtml(cameras.label)}</strong><em>${escapeHtml(cameras.detail)}</em></span></button>
+          </div>
+          <div class="utilities">
+            ${this._utility("Электросеть",power.tone,routes.electricity,powerDetail,"mdi:flash")}
+            ${this._utility("Вода",water.tone,routes.water,waterDetail,"mdi:water-outline")}
+            ${this._utility("Интернет",internet.tone,routes.network,internet.label,"mdi:wifi")}
+            ${this._heatingUtility(heating,routes.heating)}
+          </div>
+        </div>
       </div>
-      <div class="info-grid">
-        <button class="info-card float-card weather-card ${weather.tone}" data-route="${escapeHtml(routes.weather)}" type="button"><ha-icon icon="${escapeHtml(weather.icon)}"></ha-icon><span class="info-copy"><small>Погода</small><strong>${escapeHtml(weather.label)}</strong><em>${escapeHtml(weather.detail)}</em></span></button>
-        <button class="info-card float-card ${security.tone}" data-route="${escapeHtml(routes.safety)}" type="button"><ha-icon icon="${escapeHtml(security.icon)}"></ha-icon><span class="info-copy"><small>Защита</small><strong>${escapeHtml(security.label)}</strong><em>${escapeHtml(security.detail || "Состояние дома")}</em></span></button>
-        <div class="info-card float-card blue"><ha-icon icon="mdi:calendar-clock"></ha-icon><span class="info-copy"><small>Дата и время</small><strong>${escapeHtml(time)}</strong><em>${escapeHtml(date)}</em></span></div>
-        <button class="info-card float-card ${cameras.tone}" data-route="${escapeHtml(routes.cameras)}" type="button"><ha-icon icon="${escapeHtml(cameras.icon)}"></ha-icon><span class="info-copy"><small>Камеры</small><strong>${escapeHtml(cameras.label)}</strong><em>${escapeHtml(cameras.detail)}</em></span></button>
-      </div>
-      <svg class="zones" viewBox="0 0 1024 1536" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-        <rect class="zone ${windows.tone}" x="182" y="738" width="170" height="158" rx="14"></rect>
-        <rect class="zone ${gate.tone}" x="112" y="986" width="260" height="188" rx="14"></rect>
-        <rect class="zone ${entrance.tone}" x="724" y="974" width="128" height="200" rx="14"></rect>
-      </svg>
-      <button class="callout window-callout ${windows.tone}" data-route="${escapeHtml(windowsRoute)}" type="button"><b>Окна</b><span>${escapeHtml(windowLabel + windowDetail)}</span></button>
-      <button class="callout gate-callout ${gate.tone}" data-route="${escapeHtml(accessRoute)}" type="button"><b>${escapeHtml(gate.label)}</b><span>${escapeHtml(gate.detail)}</span></button>
-      <button class="callout door-callout ${entrance.tone}" data-route="${escapeHtml(accessRoute)}" type="button"><b>${escapeHtml(entrance.label)}</b><span>${escapeHtml(entrance.detail)}</span></button>
-      <div class="utilities">
-        ${this._utility("Электросеть",power.tone,routes.electricity,powerDetail)}
-        ${this._utility("Вода",water.tone,routes.water,waterDetail)}
-        ${this._utility("Интернет",internet.tone,routes.network,internet.label)}
-        ${this._heatingUtility(heating,routes.heating)}
+      <div class="house-scene">
+        <svg class="zones" viewBox="0 0 ${PHOTO_WIDTH} ${PHOTO_HEIGHT}" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+          ${markers.map(({kind, state}) => {
+            const { x, y, width, height } = PHOTO_ZONES[kind];
+            return `<rect class="zone ${state.tone}" x="${x}" y="${y}" width="${width}" height="${height}" rx="14"></rect>`;
+          }).join("")}
+        </svg>
+        ${markers.map(({kind, state, title, detail, route}) => {
+          const { x, y, width, height } = PHOTO_ZONES[kind];
+          const position = `--marker-x:${(x + width / 2) / PHOTO_WIDTH * 100}%;--marker-top:${y / PHOTO_HEIGHT * 100}%;--marker-bottom:${(y + height) / PHOTO_HEIGHT * 100}%`;
+          return `<button class="callout ${kind}-callout ${state.tone}" style="${position}" data-route="${escapeHtml(route)}" type="button"><b>${escapeHtml(title)}</b><span>${escapeHtml(detail)}</span></button>`;
+        }).join("")}
       </div>
     </div></ha-card>`;
     commitStableMarkup(this.shadowRoot, markup);
@@ -589,7 +670,7 @@ if (!window.customCards.some((card) => card.type === ELEMENT_NAME)) {
 
 (() => {
   const ELEMENT_NAME = "nikas-house-panel";
-  const UI_VERSION = "1.0.3-beta011";
+  const UI_VERSION = "1.0.3-beta012";
   if (customElements.get(ELEMENT_NAME)) return;
 
   const MIN_SCALE = 0.75;
