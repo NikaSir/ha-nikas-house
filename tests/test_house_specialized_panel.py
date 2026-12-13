@@ -96,13 +96,19 @@ def test_house_panel_spec_resolves_verified_semantics(tmp_path: Path) -> None:
     assert panel["hero"]["routes"]["history"] == "/history"
     assert panel["hero"]["routes"]["actions"] == "/dashboard-actions/home"
     assert panel["hero"]["routes"]["infrastructure"] == "/dashboard-infrastructure/overview"
+    heating = panel["hero"]["entities"]["heating"]
+    assert heating["main_modulation"] == "sensor.heating_main_modulation"
+    assert heating["reserve_relay"] == "binary_sensor.heating_reserve_relay"
 
 
 def test_house_panel_accepts_legacy_inventory_without_optional_roles(tmp_path: Path) -> None:
     source = _source_tree(tmp_path)
     inventory_path, = (source / "inventory").glob("*.yaml")
     document = yaml.safe_load(inventory_path.read_text(encoding="utf-8"))
-    for role in ("climate_13", "heating_pressure", "heating_main_error", "heating_reserve_error"):
+    for role in (
+        "climate_13", "heating_pressure", "heating_main_error", "heating_reserve_error",
+        "heating_main_modulation", "heating_reserve_relay",
+    ):
         document["spec"]["bindings"].pop(f"house.home.{role}")
     inventory_path.write_text(yaml.safe_dump(document), encoding="utf-8")
 
@@ -112,7 +118,7 @@ def test_house_panel_accepts_legacy_inventory_without_optional_roles(tmp_path: P
     assert panel["hero"]["entities"]["water"] == "sensor.water_drinking"
     heating = panel["hero"]["entities"]["heating"]
     assert heating["dhw"] == "sensor.heating_dhw"
-    assert {"pressure", "main_error", "reserve_error"}.isdisjoint(heating)
+    assert {"pressure", "main_error", "reserve_error", "main_modulation", "reserve_relay"}.isdisjoint(heating)
 
 
 def test_house_panel_uses_only_the_declared_parallel_route(tmp_path: Path) -> None:

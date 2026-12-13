@@ -90,6 +90,9 @@ The shell and live scene DOM are created once. Home Assistant state updates patc
 - The three House phase sensors are upstream of the LIDER PS7500W-30 stabilizers. Their status follows the stabilizer passport: normal in the nominal `150–265 V` range, warning in the extended working `125–275 V` range, emergency outside it. Downstream sensors, once verified, use the separate ГОСТ `198–242 V` policy and are never inferred from upstream phases.
 - Sectional-gate and entrance-door outlines use only their physical access sensors.
 - The window outline remains a conservative aggregate cue, not a fabricated mapping to a pictured physical window.
+- A flame marks the gas boiler only with verified, current eBUS modulation
+  above 0%. The reserve icon marks the closed ZONT relay no. 8. Each missing
+  signal is shown independently from known activity and the boiler diagnostics.
 - Unsupported runtime, power, alarm or reserve values are never invented.
 
 ## Release acceptance

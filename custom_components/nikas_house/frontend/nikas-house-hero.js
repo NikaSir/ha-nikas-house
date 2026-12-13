@@ -2,6 +2,8 @@ const ELEMENT_NAME = "nikas-house-main-hero";
 const DEFAULT_ASSET = "/nikas_house/frontend/assets/house-hero-photo-day-v3.webp?build=v1_0_0_b001";
 const GLOBAL_TABBAR_ID = "nikas-house-global-tabbar";
 const BAD_STATES = new Set(["unknown", "unavailable", "none", "null", ""]);
+const MODULATION_MAX_AGE_MS = 120_000;
+const MODULATION_POLL_INTERVAL_MS = 60_000;
 
 const WEATHER_LABELS = {
   sunny: "Ясно",
@@ -45,7 +47,7 @@ function numeric(value) {
   return Number.isFinite(parsed) ? parsed : null;
 }
 
-function pressureValue(value) {
+function decimalValue(value) {
   const raw = String(value ?? "").trim();
   return /^[+-]?(?:\d+(?:[.,]\d+)?|[.,]\d+)$/.test(raw) ? numeric(raw) : null;
 }
@@ -54,6 +56,11 @@ function boilerFault(value) {
   const raw = String(value ?? "").trim().toLowerCase();
   if (BAD_STATES.has(raw)) return null;
   return !["ошибок нет", "no errors", "0"].includes(raw);
+}
+
+function reportTime(value) {
+  const parsed = Date.parse(value);
+  return Number.isFinite(parsed) ? parsed : 0;
 }
 
 function sameTreeShape(current, desired) {
@@ -110,6 +117,7 @@ class NikasHouseHero extends HTMLElement {
     this.attachShadow({ mode: "open" });
     this._config = null;
     this._hass = null;
+    this._modulationReport = null;
     this._timer = null;
     this._fitFrame = null;
     this._boundViewportFit = () => this._scheduleViewportFit();
@@ -241,7 +249,7 @@ class NikasHouseHero extends HTMLElement {
   }
 
   _water(id) {
-    const pressure = pressureValue(this._state(id));
+    const pressure = decimalValue(this._state(id));
     if (pressure === null) return { label: "Нет данных", tone: "grey" };
     if (pressure === 0) return { label: "Нет давления", tone: "red" };
     const label = `${pressure.toFixed(2).replace(".", ",")} бар`;
@@ -255,14 +263,60 @@ class NikasHouseHero extends HTMLElement {
     return { label: "Нет данных", tone: "grey", detail: "Статус неизвестен", icon: "mdi:web-off" };
   }
 
+  _pollModulationReport(entityId, now) {
+    const hass = this._hass;
+    if (!this.isConnected || typeof hass?.callApi !== "function") return;
+    if (this._modulationReport?.entityId !== entityId) {
+      this._modulationReport = { entityId, requestedAt: -Infinity, pending: false, state: null, reportedAt: 0 };
+    }
+    const report = this._modulationReport;
+    if (report.pending || now - report.requestedAt < MODULATION_POLL_INTERVAL_MS) return;
+    report.requestedAt = now;
+    report.pending = true;
+    Promise.resolve()
+      .then(() => hass.callApi("GET", `states/${encodeURIComponent(entityId)}`))
+      .then((reading) => {
+        const valid = reading?.attributes?.unit_of_measurement === "%" && !reading.attributes.restored;
+        report.state = valid ? reading.state : null;
+        report.reportedAt = valid ? reportTime(reading.last_reported) : 0;
+      }, () => {})
+      .finally(() => {
+        report.pending = false;
+        if (this._modulationReport === report && this.isConnected) this._render();
+      });
+  }
+
+  _hasFreshModulation(entityId, source, online) {
+    const now = Date.now();
+    const minimum = Math.max(now - MODULATION_MAX_AGE_MS, reportTime(online?.last_changed));
+    const updated = reportTime(source.last_updated);
+    const reported = reportTime(source.last_reported);
+    const fresh = (time) => time >= minimum && time <= now;
+    if (fresh(reported)) return true;
+
+    // The frontend state stream can omit unchanged reports. A GET confirms
+    // the current reading only if its value still agrees with the stream.
+    this._pollModulationReport(entityId, now);
+    const receipt = this._modulationReport;
+    return fresh(updated) || (receipt?.entityId === entityId && receipt.state === source.state &&
+      receipt.reportedAt >= updated && fresh(receipt.reportedAt));
+  }
+
   _heating(cfg = {}) {
-    const main = this._state(cfg.main);
-    const reserve = this._state(cfg.reserve);
-    const mainActive = main === "on";
-    const reserveActive = reserve === "on";
-    const active = mainActive || reserveActive;
-    const idle = main === "off" && reserve === "off";
-    const pressure = pressureValue(this._state(cfg.pressure));
+    const mainSource = this._entity(cfg.main_modulation);
+    const online = this._entity(cfg.main_online);
+    const connected = !cfg.main_online || (online?.state === "on" && !online.attributes?.restored);
+    const modulation = connected && mainSource?.attributes?.unit_of_measurement === "%" && !mainSource.attributes.restored
+      ? decimalValue(mainSource.state) : null;
+    const modulationKnown = modulation !== null && modulation >= 0 && modulation <= 100
+      && this._hasFreshModulation(cfg.main_modulation, mainSource, online);
+    const reserveSource = this._entity(cfg.reserve_relay);
+    const relay = reserveSource?.attributes?.restored ? null : reserveSource?.state;
+    const relayKnown = relay === "on" || relay === "off";
+    const mainActive = modulationKnown && modulation > 0;
+    const reserveActive = relay === "on";
+    const activity = { mainActive, reserveActive };
+    const pressure = decimalValue(this._state(cfg.pressure));
     const mainFault = boilerFault(this._state(cfg.main_error));
     const reserveFault = boilerFault(this._state(cfg.reserve_error));
 
@@ -270,20 +324,26 @@ class NikasHouseHero extends HTMLElement {
       const detail = mainFault && reserveFault
         ? "Ошибки котлов"
         : mainFault ? "Ошибка основного" : "Ошибка резервного";
-      return { active, idle, tone: "red", detail };
+      return { ...activity, tone: "red", detail };
     }
     if (pressure !== null && pressure < 1.6) {
-      return { active, idle, tone: "orange", detail: `Давление ${String(pressure).replace(".", ",")} бар` };
+      return { ...activity, tone: "orange", detail: `Давление ${String(pressure).replace(".", ",")} бар` };
     }
     if (pressure === null || mainFault === null || reserveFault === null) {
-      return { active, idle, tone: "grey", detail: "Нет данных" };
+      return { ...activity, tone: "grey", detail: "Нет данных" };
     }
-    if (idle) return { active, idle, tone: "green", detail: "Ожидание" };
-    if (!active) return { active, idle, tone: "grey", detail: "Активность неизвестна" };
+    if (!modulationKnown || !relayKnown) {
+      const missing = [];
+      if (!modulationKnown) missing.push("eBUS");
+      if (!relayKnown) missing.push("реле № 8");
+      return { ...activity, tone: "grey", detail: `Нет данных: ${missing.join(" и ")}` };
+    }
+    if (mainActive && reserveActive) return { ...activity, tone: "green", detail: "Оба котла активны" };
+    if (!mainActive && !reserveActive) return { ...activity, tone: "green", detail: "Ожидание" };
     const name = mainActive ? "Основной" : "Резервный";
     const temperature = numeric(this._state(mainActive ? cfg.main_temp : cfg.reserve_temp));
     const detail = temperature === null ? name : `${name} · ${temperature.toFixed(0)} °C`;
-    return { active, idle, tone: "green", detail };
+    return { ...activity, tone: "green", detail };
   }
 
   _weather(id) {
@@ -345,10 +405,10 @@ class NikasHouseHero extends HTMLElement {
   }
 
   _heatingUtility(heating, route) {
-    const flameLabel = heating.active
-      ? "Котёл активен"
-      : heating.idle ? "Котлы в ожидании" : "Активность котлов неизвестна";
-    return `<button class="utility-card ${heating.tone}" data-route="${escapeHtml(route)}" type="button"><strong class="heating-title">Отопление<ha-icon class="boiler-flame" icon="mdi:fire" role="img" aria-label="${flameLabel}" data-active="${heating.active}"></ha-icon></strong><span>${escapeHtml(heating.detail)}</span></button>`;
+    return `<button class="utility-card ${heating.tone}" data-route="${escapeHtml(route)}" type="button">
+      <strong class="heating-title">Отопление<ha-icon class="boiler-flame" icon="mdi:fire" role="img" aria-label="Горелка основного котла работает"${heating.mainActive ? "" : " hidden"}></ha-icon><ha-icon class="boiler-reserve" icon="mdi:flash" role="img" aria-label="Резервный котёл работает (реле № 8)"${heating.reserveActive ? "" : " hidden"}></ha-icon></strong>
+      <span>${escapeHtml(heating.detail)}</span>
+    </button>`;
   }
 
   _render() {
@@ -438,7 +498,8 @@ class NikasHouseHero extends HTMLElement {
       .utilities{position:absolute;z-index:4;left:12px;right:12px;bottom:12px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.utility-card{padding:8px 10px;min-height:60px;cursor:pointer;appearance:none;display:grid;align-content:center;justify-items:center;text-align:center}
       .utility-card span{padding:3px 0;font-size:12px;font-weight:700;line-height:1.15}
       .utility-card strong{margin-top:3px;min-width:0;max-width:100%;font-size:17px;font-weight:700;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-      .heating-title{display:inline-flex;align-items:center;gap:4px}.heating-title .boiler-flame{--mdc-icon-size:16px;width:16px;height:16px;flex:0 0 16px;color:var(--grey)}.heating-title .boiler-flame[data-active="true"]{color:var(--orange)}
+      .heating-title{display:inline-flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:4px}
+      .heating-title ha-icon{--mdc-icon-size:16px;width:16px;height:16px;flex:0 0 16px;color:var(--orange)}
       [data-route]:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
       @container(max-width:600px){
         .hero{height:var(--house-hero-available-height,calc(100dvh - 224px));min-height:0;max-height:none;background-size:cover;background-position:center 50%}

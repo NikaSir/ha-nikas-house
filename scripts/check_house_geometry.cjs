@@ -55,7 +55,11 @@ const wideNavigationWidth = 940;
           heating: {
             main: 'binary_sensor.main',
             reserve: 'binary_sensor.reserve',
+            main_modulation: 'sensor.main_modulation',
+            main_online: 'binary_sensor.main_online',
+            reserve_relay: 'binary_sensor.reserve_relay_8',
             main_temp: 'sensor.main_temperature',
+            reserve_temp: 'sensor.reserve_temperature',
             pressure: 'sensor.heating_pressure',
             main_error: 'sensor.main_error',
             reserve_error: 'sensor.reserve_error',
@@ -67,9 +71,13 @@ const wideNavigationWidth = 940;
           'climate.current': {state:'heat', attributes:{hvac_action:'heating'}},
           'sensor.drinking_water': {state:'2.9'},
           'sensor.irrigation': {state:'0'},
-          'binary_sensor.main': {state:'on'},
-          'binary_sensor.reserve': {state:'off'},
+          'binary_sensor.main': {state:'off'},
+          'binary_sensor.reserve': {state:'on'},
+          'sensor.main_modulation': {state:'30', attributes:{unit_of_measurement:'%'}, last_reported:new Date().toISOString()},
+          'binary_sensor.main_online': {state:'on'},
+          'binary_sensor.reserve_relay_8': {state:'off'},
           'sensor.main_temperature': {state:'44'},
+          'sensor.reserve_temperature': {state:'42'},
           'sensor.heating_pressure': {state:'2.1'},
           'sensor.main_error': {state:'Ошибок нет'},
           'sensor.reserve_error': {state:'Ошибок нет'},
@@ -144,6 +152,7 @@ const wideNavigationWidth = 940;
         const waterCard = scene.querySelector('[data-route="/dashboard-water"]');
         const heatingCard = scene.querySelector('[data-route="/dashboard-zont"]');
         const flame = heatingCard.querySelector('.boiler-flame');
+        const reserve = heatingCard.querySelector('.boiler-reserve');
         const detail = windowCard.querySelector('em');
         if (detail.textContent !== '1 без данных' || !windowCard.classList.contains('orange')) {
           throw new Error('Partial window coverage is not visible');
@@ -152,8 +161,10 @@ const wideNavigationWidth = 940;
           throw new Error('Drinking-water pressure was not rendered');
         }
         if (!heatingCard.classList.contains('green') || !heatingCard.textContent.includes('Основной · 44 °C')
-            || flame.getAttribute('icon') !== 'mdi:fire' || getComputedStyle(flame).color !== 'rgb(167, 75, 11)') {
-          throw new Error('Normal active heating needs a green card and orange flame');
+            || flame.hidden || flame.getAttribute('icon') !== 'mdi:fire'
+            || getComputedStyle(flame).color !== 'rgb(167, 75, 11)'
+            || !reserve.hidden || reserve.getAttribute('icon') !== 'mdi:flash') {
+          throw new Error('Gas modulation must show only the orange flame when the reserve relay is off');
         }
         if (detail.getBoundingClientRect().bottom > windowCard.getBoundingClientRect().bottom + 1) {
           throw new Error('Availability caption falls outside the window card');
@@ -252,39 +263,128 @@ const wideNavigationWidth = 940;
       if (width === 320) {
         const scenarios = await page.evaluate(() => {
           const panel = window.testPanel;
-          const card = window.testScene.querySelector('[data-route="/dashboard-zont"]');
+          const hero = panel.shadowRoot.querySelector('nikas-house-main-hero');
+          const selector = '[data-route="/dashboard-zont"]';
+          const card = hero.shadowRoot.querySelector(selector);
           const flame = card.querySelector('.boiler-flame');
-          const observed = (pressure, main, reserve, mainError, reserveError) => {
+          const reserve = card.querySelector('.boiler-reserve');
+          const ok = 'Ошибок нет';
+          const observed = (modulation, relay, {
+            pressure = '2.1', mainError = ok, reserveError = ok, unit = '%',
+            online = 'on', onlineRestored = false, mainRestored = false, reserveRestored = false,
+            reportAge = 0, updateAge = null, reconnectAge = null,
+          } = {}) => {
+            const stamp = age => age === null ? undefined : new Date(Date.now() - age).toISOString();
             panel.hass = {...panel.hass, states: {...panel.hass.states,
               'sensor.heating_pressure': {state: pressure},
-              'binary_sensor.main': {state: main},
-              'binary_sensor.reserve': {state: reserve},
+              'binary_sensor.main': {state: 'on'},
+              'binary_sensor.reserve': {state: 'on'},
+              'sensor.main_modulation': {state: modulation, attributes: {unit_of_measurement: unit, restored: mainRestored},
+                last_reported: stamp(reportAge), last_updated: stamp(updateAge)},
+              'binary_sensor.main_online': {state: online, attributes: {restored: onlineRestored}, last_changed: stamp(reconnectAge)},
+              'binary_sensor.reserve_relay_8': {state: relay, attributes: {restored: reserveRestored}},
               'sensor.main_error': {state: mainError},
               'sensor.reserve_error': {state: reserveError},
             }};
-            return [card.classList[1], flame.dataset.active, card.querySelector('span').textContent,
-              getComputedStyle(flame).color, flame.getAttribute('aria-label')];
+            if (card !== hero.shadowRoot.querySelector(selector)
+                || flame !== card.querySelector('.boiler-flame') || reserve !== card.querySelector('.boiler-reserve')) {
+              throw new Error('The boiler status update replaced the heating card or its indicators');
+            }
+            return [card.classList[1], card.querySelector('span').textContent,
+              getComputedStyle(flame).display !== 'none', getComputedStyle(reserve).display !== 'none'];
           };
-          const ok = 'Ошибок нет';
           return [
-            observed('1,6', 'off', 'off', ok, ok),
-            observed('1.59', 'off', 'on', ok, ok),
-            observed('1.5', 'off', 'off', ok, 'F.28'),
-            observed('unavailable', 'on', 'off', 'F.22', ok),
-            observed('2.1', 'unavailable', 'off', ok, 'unknown'),
-            observed('2.1x', 'off', 'off', ok, ok),
+            observed('0', 'off', {pressure: '1,6'}),
+            observed('0,1', 'off'),
+            observed('0', 'on'),
+            observed('100', 'on'),
+            observed('unavailable', 'on'),
+            observed('25junk', 'off'),
+            observed('-1', 'off'),
+            observed('101', 'off'),
+            observed('25', 'off', {unit: '°C'}),
+            observed('25', 'off', {unit: null}),
+            observed('25', 'on', {mainRestored: true}),
+            observed('25', 'off', {online: 'off'}),
+            observed('25', 'off', {onlineRestored: true}),
+            observed('25', 'off', {reportAge: 121_000, updateAge: 122_000}),
+            observed('25', 'off', {reportAge: null}),
+            observed('25', 'off', {reportAge: null, updateAge: 10_000}),
+            observed('25', 'off', {reportAge: 20_000, reconnectAge: 10_000}),
+            observed('25', 'on', {reserveRestored: true}),
+            observed('25', 'unknown'),
+            observed('unknown', 'unavailable'),
+            observed('0', 'on', {pressure: '1.59'}),
+            observed('0', 'off', {pressure: '1.5', reserveError: 'F.28'}),
+            observed('25', 'off', {pressure: 'unavailable', mainError: 'F.22'}),
+            observed('0', 'off', {pressure: '2.1x'}),
+            observed('0', 'off', {reserveError: 'unknown'}),
           ];
         });
-        const orange = 'rgb(167, 75, 11)';
-        const grey = 'rgb(98, 97, 95)';
         assert.deepEqual(scenarios, [
-          ['green', 'false', 'Ожидание', grey, 'Котлы в ожидании'],
-          ['orange', 'true', 'Давление 1,59 бар', orange, 'Котёл активен'],
-          ['red', 'false', 'Ошибка резервного', grey, 'Котлы в ожидании'],
-          ['red', 'true', 'Ошибка основного', orange, 'Котёл активен'],
-          ['grey', 'false', 'Нет данных', grey, 'Активность котлов неизвестна'],
-          ['grey', 'false', 'Нет данных', grey, 'Котлы в ожидании'],
+          ['green', 'Ожидание', false, false],
+          ['green', 'Основной · 44 °C', true, false],
+          ['green', 'Резервный · 42 °C', false, true],
+          ['green', 'Оба котла активны', true, true],
+          ['grey', 'Нет данных: eBUS', false, true],
+          ['grey', 'Нет данных: eBUS', false, false],
+          ['grey', 'Нет данных: eBUS', false, false],
+          ['grey', 'Нет данных: eBUS', false, false],
+          ['grey', 'Нет данных: eBUS', false, false],
+          ['grey', 'Нет данных: eBUS', false, false],
+          ['grey', 'Нет данных: eBUS', false, true],
+          ['grey', 'Нет данных: eBUS', false, false],
+          ['grey', 'Нет данных: eBUS', false, false],
+          ['grey', 'Нет данных: eBUS', false, false],
+          ['grey', 'Нет данных: eBUS', false, false],
+          ['green', 'Основной · 44 °C', true, false],
+          ['grey', 'Нет данных: eBUS', false, false],
+          ['grey', 'Нет данных: реле № 8', true, false],
+          ['grey', 'Нет данных: реле № 8', true, false],
+          ['grey', 'Нет данных: eBUS и реле № 8', false, false],
+          ['orange', 'Давление 1,59 бар', false, true],
+          ['red', 'Ошибка резервного', false, false],
+          ['red', 'Ошибка основного', true, false],
+          ['grey', 'Нет данных', false, false],
+          ['grey', 'Нет данных', false, false],
         ]);
+      }
+      if (width === 320 || width === 430) {
+        const modulation = width === 320 ? '25' : '0';
+        const receipts = await page.evaluate(async (modulation) => {
+          const panel = window.testPanel;
+          const hero = panel.shadowRoot.querySelector('nikas-house-main-hero');
+          const card = hero.shadowRoot.querySelector('[data-route="/dashboard-zont"]');
+          const capture = () => [card.querySelector('span').textContent, !card.querySelector('.boiler-flame').hidden];
+          const requests = [];
+          const aged = new Date(Date.now() - 180_000).toISOString();
+          const attributes = {unit_of_measurement:'%'};
+          const stream = (value) => ({state: value, attributes, last_updated: aged});
+          panel.hass = {...panel.hass, states: {...panel.hass.states,
+            'sensor.heating_pressure': {state:'2.1'},
+            'sensor.main_error': {state:'Ошибок нет'},
+            'sensor.reserve_error': {state:'Ошибок нет'},
+            'binary_sensor.main_online': {state:'on'},
+            'binary_sensor.reserve_relay_8': {state:'off'},
+            'sensor.main_modulation': stream(modulation),
+          }, callApi: async (method, path) => {
+            requests.push([method, path]);
+            return {state: modulation, attributes, last_reported:new Date().toISOString()};
+          }};
+          const beforeReceipt = capture();
+          await new Promise(resolve => setTimeout(resolve, 0));
+          const afterReceipt = capture();
+          panel.hass = {...panel.hass, states: {...panel.hass.states, 'sensor.main_modulation': stream('30')}};
+          const afterChange = capture();
+          await new Promise(resolve => setTimeout(resolve, 0));
+          return {beforeReceipt, afterReceipt, afterChange, requests};
+        }, modulation);
+        assert.deepEqual(receipts, {
+          beforeReceipt: ['Нет данных: eBUS', false],
+          afterReceipt: modulation === '0' ? ['Ожидание', false] : ['Основной · 44 °C', true],
+          afterChange: ['Нет данных: eBUS', false],
+          requests: [['GET', 'states/sensor.main_modulation']],
+        });
       }
       if (width === 430) {
         const states = await page.evaluate(() => {
