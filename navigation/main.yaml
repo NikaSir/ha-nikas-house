@@ -2,13 +2,22 @@ api_version: nikas.home-assistant/navigation/v1
 kind: NavigationContract
 metadata:
   id: main
-  version: 3.0.0
+  version: 3.1.0
   description: House-only navigation links; routes outside House are external and remain independently owned.
 spec:
   routes:
     home:
-      title: Дом
+      title: Обзор
       path: /dashboard-house-v13/home
+    telemetry:
+      title: Телеметрия
+      path: /dashboard-house-v13/telemetry
+    statistics:
+      title: Статистика
+      path: /dashboard-house-v13/statistics
+    settings:
+      title: Настройки
+      path: /dashboard-house-v13/settings
     actions:
       title: Действия
       path: /dashboard-actions/home
@@ -21,17 +30,21 @@ spec:
   global_tabs:
     - id: home
       route: home
-      title: Дом
+      title: Обзор
       icon: mdi:home-outline
     - id: rooms
       route: rooms
       title: Помещения
       icon: mdi:floor-plan
-    - id: actions
-      route: actions
-      title: Действия
-      icon: mdi:lightning-bolt-outline
-    - id: infrastructure
-      route: infrastructure
-      title: Инфра
-      icon: mdi:server-network
+    - id: telemetry
+      route: telemetry
+      title: Телеметрия
+      icon: mdi:pulse
+    - id: statistics
+      route: statistics
+      title: Статистика
+      icon: mdi:chart-bar
+    - id: settings
+      route: settings
+      title: Настройки
+      icon: mdi:cog-outline

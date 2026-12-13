@@ -74,7 +74,9 @@ def test_house_panel_spec_resolves_verified_semantics(tmp_path: Path) -> None:
     assert panel["url_path"] == "dashboard-house-v13"
     assert panel["view_path"] == "home"
     assert panel["default_path"] == "/dashboard-house-v13/home"
-    assert [tab["id"] for tab in panel["tabs"]] == ["home", "rooms", "actions", "infrastructure"]
+    assert [tab["id"] for tab in panel["tabs"]] == [
+        "home", "rooms", "telemetry", "statistics", "settings",
+    ]
     assert panel["hero"]["standalone"] is True
     assert "type" not in panel["hero"]
     assert "grid_options" not in panel["hero"]
@@ -91,6 +93,9 @@ def test_house_panel_spec_resolves_verified_semantics(tmp_path: Path) -> None:
     assert panel["hero"]["routes"]["climate"] == "/dashboard-zont#zones"
     assert panel["hero"]["routes"]["heating"] == "/dashboard-zont"
     assert panel["hero"]["routes"]["water"] == "/dashboard-water"
+    assert panel["hero"]["routes"]["history"] == "/history"
+    assert panel["hero"]["routes"]["actions"] == "/dashboard-actions/home"
+    assert panel["hero"]["routes"]["infrastructure"] == "/dashboard-infrastructure/overview"
 
 
 def test_house_panel_accepts_legacy_inventory_without_optional_roles(tmp_path: Path) -> None:
@@ -120,6 +125,9 @@ def test_house_panel_uses_only_the_declared_parallel_route(tmp_path: Path) -> No
     assert panel["sidebar_title"] == "Дом · новая"
     assert panel["tabs"][0]["path"] == "/dashboard-house-v13/home"
     assert panel["tabs"][1]["path"] == "/dashboard-rooms-v11/rooms"
+    assert panel["tabs"][2]["path"] == "/dashboard-house-v13/telemetry"
+    assert panel["tabs"][3]["path"] == "/dashboard-house-v13/statistics"
+    assert panel["tabs"][4]["path"] == "/dashboard-house-v13/settings"
 
 
 def test_house_panel_never_replaces_an_existing_v13_owner() -> None:
@@ -141,8 +149,9 @@ def test_house_panel_keeps_fail_closed_route_without_private_inventory(
     assert [tab["id"] for tab in panel["tabs"]] == [
         "home",
         "rooms",
-        "actions",
-        "infrastructure",
+        "telemetry",
+        "statistics",
+        "settings",
     ]
     assert panel["hero"]["routes"]["climate"] == "/dashboard-zont#zones"
     assert panel["hero"]["routes"]["water"] == "/dashboard-water"

@@ -93,6 +93,12 @@ def build_house_panel_spec(source_root: Path) -> dict[str, Any]:
         raise ValueError("specialized House panel requires 3–5 global tabs")
 
     hero = house_overview_config(trace, manifest)
+    navigation_links = spec.get("navigation", {})
+    hero["routes"].update(
+        (key, navigation_links[key])
+        for key in ("actions", "infrastructure", "history")
+        if key in navigation_links
+    )
     title = view.get("title")
     if not isinstance(title, str) or not title:
         raise ValueError("specialized House panel title is missing")
@@ -206,9 +212,10 @@ def materialize_house_panel_spec(
     view_path = panel_spec["view_path"]
     default_path = f"/{url_path}/{view_path}"
     tabs = [dict(tab) for tab in panel_spec["tabs"]]
+    old_prefix = f"/{panel_spec['url_path']}/"
     for tab in tabs:
-        if tab.get("id") == "home":
-            tab["path"] = default_path
+        if tab["path"].startswith(old_prefix):
+            tab["path"] = f"/{url_path}/{tab['path'].removeprefix(old_prefix)}"
     return {
         **panel_spec,
         "url_path": url_path,

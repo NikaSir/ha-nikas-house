@@ -1,8 +1,8 @@
-import "/nikas_house/frontend/nikas-house-hero.js?build=v1_0_3_beta009_b001";
+import "/nikas_house/frontend/nikas-house-hero.js?build=v1_0_3_beta010_b001";
 
 (() => {
   const ELEMENT_NAME = "nikas-house-panel";
-  const UI_VERSION = "1.0.3-beta009";
+  const UI_VERSION = "1.0.3-beta010";
   if (customElements.get(ELEMENT_NAME)) return;
 
   const MIN_SCALE = 0.75;
@@ -15,6 +15,9 @@ import "/nikas_house/frontend/nikas-house-hero.js?build=v1_0_3_beta009_b001";
   const REFRESH_MINIMUM_MS = 900;
   const REFRESH_RESULT_MS = 1400;
   const WIDE_NAVIGATION_MIN_WIDTH = 940;
+  const LOCAL_SECTIONS = new Set(["telemetry", "statistics", "settings"]);
+  const ROUTE_EVENTS = ["location-changed", "popstate"];
+  const UNAVAILABLE_STATES = new Set(["", "unknown", "unavailable", "none", "null"]);
 
   function shouldBlockBoundaryMove({ deltaX, deltaY, inViewport, scrollTop, scrollHeight, clientHeight }) {
     if (!Number.isFinite(deltaY) || Math.abs(deltaY) <= Math.abs(Number(deltaX) || 0)) return false;
@@ -79,6 +82,18 @@ import "/nikas_house/frontend/nikas-house-hero.js?build=v1_0_3_beta009_b001";
     window.NikasHouseNavigation?.navigate?.(path);
   }
 
+  function readingText(hass, entityId, fallbackUnit) {
+    const entity = hass?.states?.[entityId];
+    const raw = entity?.state;
+    if (typeof raw !== "string" || UNAVAILABLE_STATES.has(raw.trim().toLowerCase())) return "Нет данных";
+    if (entity.entity_id && typeof hass.formatEntityState === "function") return hass.formatEntityState(entity);
+    const unit = entity.attributes?.unit_of_measurement || fallbackUnit;
+    if (unit) return `${raw} ${unit}`;
+    if (raw === "on") return "Доступен";
+    if (raw === "off") return "Недоступен";
+    return raw;
+  }
+
   function distance(left, right) {
     return Math.hypot(right.clientX - left.clientX, right.clientY - left.clientY);
   }
@@ -114,12 +129,15 @@ import "/nikas_house/frontend/nikas-house-hero.js?build=v1_0_3_beta009_b001";
       this._resizeObserver = null;
       this._frame = null;
       this._state = { scale: 1, x: 0, y: 0 };
+      this._activeSection = "home";
+      this._tabs = null;
 
       this._onPointerDown = (event) => this._pointerDown(event);
       this._onPointerMove = (event) => this._pointerMove(event);
       this._onPointerUp = (event) => this._pointerEnd(event, false);
       this._onPointerCancel = (event) => this._pointerEnd(event, true);
       this._onGuardedActivation = (event) => this._guardActivation(event);
+      this._onRouteChanged = () => this._syncSection();
       this._renderShell();
     }
 
@@ -128,6 +146,7 @@ import "/nikas_house/frontend/nikas-house-hero.js?build=v1_0_3_beta009_b001";
       this.toggleAttribute("dark", Boolean(value?.themes?.darkMode));
       const hero = this.shadowRoot?.querySelector("nikas-house-main-hero");
       if (hero) hero.hass = value;
+      if (this._activeSection === "telemetry") this._updateTelemetry();
     }
 
     get hass() {
@@ -148,6 +167,7 @@ import "/nikas_house/frontend/nikas-house-hero.js?build=v1_0_3_beta009_b001";
 
     connectedCallback() {
       this._installGestureListeners();
+      for (const type of ROUTE_EVENTS) window.addEventListener(type, this._onRouteChanged);
       if (!this._removeBoundaryGuard) {
         this._removeBoundaryGuard = createScrollBoundaryGuard(this, this._viewport());
       }
@@ -160,6 +180,7 @@ import "/nikas_house/frontend/nikas-house-hero.js?build=v1_0_3_beta009_b001";
 
     disconnectedCallback() {
       this._removeGestureListeners();
+      for (const type of ROUTE_EVENTS) window.removeEventListener?.(type, this._onRouteChanged);
       this._removeBoundaryGuard?.();
       this._removeBoundaryGuard = null;
       this._refreshGeneration += 1;
@@ -228,19 +249,30 @@ import "/nikas_house/frontend/nikas-house-hero.js?build=v1_0_3_beta009_b001";
           .heading-title{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:22px;font-weight:700}
           .heading:active{background:color-mix(in srgb,var(--house-accent) 15%,var(--house-title))}
           #header-version{display:block;white-space:nowrap;margin-top:3px;font-size:clamp(11px,calc(2.27px + 2.73cqw),14px);font-weight:500;line-height:1.2;color:var(--house-muted)}
-          .brand-icon,.brand-name,.heading-separator{display:none}
+          .brand-icon,.brand-name,.heading-separator,#header-integration-version{display:none}
           .canvas-viewport{position:relative;min-width:0;min-height:0;overflow-x:hidden;overflow-y:auto;overscroll-behavior-x:none;overscroll-behavior-y:none;touch-action:pan-y;background:var(--house-background)}
           .canvas-viewport.zoomed{overflow:hidden;overscroll-behavior:none;touch-action:none;user-select:none;-webkit-user-select:none}
           .work-canvas{position:absolute;inset:0;width:100%;min-width:0;min-height:0;transform-origin:0 0;transform:translate3d(0px,0px,0) scale(1);will-change:transform;contain:layout style;visibility:visible}
           .work-content{position:relative;width:100%;height:100%;max-width:1280px;min-height:100%;margin:0 auto}
           .work-canvas.ready{visibility:visible}
           nikas-house-main-hero{position:absolute;inset:12px 12px 20px;display:block;width:auto;height:auto;min-height:0}
+          [hidden]{display:none!important}
+          .section-view{max-width:760px;margin:12px auto;padding:16px;border:1px solid var(--house-divider);border-radius:16px;background:var(--house-card)}
+          .section-view h2{margin:0 0 16px;font-size:22px;line-height:1.2}
+          .section-view dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(128px,1fr));gap:12px;margin:0 0 16px}
+          .section-view dl>div{padding:10px;border:1px solid var(--house-divider);border-radius:8px;min-width:0}
+          .section-view dt{font-size:13px;color:var(--house-muted)}
+          .section-view dd{margin:4px 0 0;font-weight:650;overflow-wrap:anywhere}
+          .section-links{display:flex;flex-wrap:wrap;gap:8px}
+          .section-link{appearance:none;display:inline-flex;align-items:center;min-height:44px;padding:8px 12px;border:1px solid var(--house-divider);border-radius:8px;background:var(--house-card);color:inherit;font:inherit;text-decoration:none;cursor:pointer}
+          .section-link:focus-visible{outline:2px solid var(--primary-color,#3278bf);outline-offset:1px}
+          @media(hover:hover){.section-link:hover{background:color-mix(in srgb,var(--house-accent) 10%,var(--house-card))}}
           .bottom{z-index:20;padding:6px calc(6px + env(safe-area-inset-right,0px)) calc(6px + env(safe-area-inset-bottom,0px)) calc(6px + env(safe-area-inset-left,0px));background:var(--house-card);border-top:1px solid var(--house-divider)}
-          .primary-nav{width:min(100%,720px);margin:0 auto;display:grid;grid-template-columns:repeat(var(--house-tab-count,4),minmax(0,1fr));gap:2px}
-          .tab{appearance:none;border:1px solid var(--house-divider);background:var(--house-card);color:var(--house-text);min-width:0;height:52px;padding:2px 3px 4px;border-radius:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font:inherit;line-height:1;cursor:pointer;-webkit-tap-highlight-color:transparent}
+          .primary-nav{width:min(100%,720px);margin:0 auto;display:grid;grid-template-columns:repeat(var(--house-tab-count,5),minmax(0,1fr));gap:2px}
+          .tab{appearance:none;border:1px solid transparent;background:transparent;color:var(--house-text);min-width:0;height:52px;padding:2px 1px 4px;border-radius:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font:inherit;line-height:1;cursor:pointer;-webkit-tap-highlight-color:transparent}
           .tab ha-icon{--mdc-icon-size:20px;width:20px;height:20px;flex:0 0 20px}
-          .tab span{display:block;width:100%;flex:0 0 14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:center;font-size:12px;line-height:14px;font-weight:600}
-          .tab.active{background:color-mix(in srgb,var(--house-accent) 24%,var(--house-card));border-color:currentColor;cursor:default}
+          .tab span{display:block;width:100%;flex:0 0 14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:center;font-size:clamp(9px,2.6cqi,11px);line-height:14px;font-weight:600}
+          .tab.active{background:color-mix(in srgb,var(--house-accent) 24%,var(--house-card));border-color:color-mix(in srgb,var(--house-accent) 60%,var(--house-divider));cursor:default}
           .app.wide-navigation{grid-template-rows:calc(60px + env(safe-area-inset-top,0px)) minmax(0,1fr) 0}
           .wide-navigation .header{background:var(--house-card)}
           .wide-navigation .header-frame{max-width:1280px;padding-inline:var(--frame-padding,12px);grid-template-columns:max-content minmax(0,1fr) 44px 44px;gap:12px}
@@ -251,6 +283,7 @@ import "/nikas_house/frontend/nikas-house-hero.js?build=v1_0_3_beta009_b001";
           .wide-navigation .heading-caption{display:flex;align-items:baseline;gap:4px;color:var(--house-muted)}
           .wide-navigation :is(.heading-title,#header-version,.heading-separator){display:block;font-size:11px;font-weight:500;line-height:1.2}
           .wide-navigation #header-version{margin-top:0}
+          .wide-navigation #header-integration-version{display:inline}
           .wide-navigation .bottom{visibility:hidden;padding:0;border:0}
           .wide-navigation .primary-nav{align-self:stretch;align-items:center;width:100%;padding-inline-start:10px;border-inline-start:1px solid var(--house-divider)}
           .wide-navigation .tab{height:44px;flex-direction:row;gap:6px;padding:3px 4px}
@@ -263,7 +296,8 @@ import "/nikas_house/frontend/nikas-house-hero.js?build=v1_0_3_beta009_b001";
           .wide-navigation .refresh-status{right:max(var(--frame-padding,12px),calc((100% - 1280px) / 2 + var(--frame-padding,12px)))}
           @container nikas-panel (min-width:600px){.header-frame,nikas-house-main-hero,.refresh-status{--frame-padding:16px}nikas-house-main-hero{inset-inline:var(--frame-padding)}}
           @container nikas-panel (min-width:1024px){.header-frame,nikas-house-main-hero,.refresh-status{--frame-padding:24px}}
-          @container nikas-panel (max-width:1023px){.wide-navigation .tab{gap:4px;padding-inline:2px}.wide-navigation .tab span{font-size:12px;font-weight:500}}
+          @container nikas-panel (max-width:1199px){.wide-navigation .tab{flex-direction:column;gap:0;padding:1px 2px}.wide-navigation .tab span{width:100%;flex:0 0 14px;font-size:11px;line-height:14px}}
+          @container nikas-panel (max-width:792px){.section-view{margin-inline:12px}}
           @container nikas-panel (max-width:399px){#header-version{letter-spacing:-.025em}.tab{padding-inline:0}.tab span{font-weight:500;letter-spacing:-.015em}}
           @container nikas-panel (max-width:359px){.header-frame{grid-template-columns:48px minmax(0,1fr) 48px}.heading{width:100%;padding-inline:8px}.heading-title{font-size:20px}}
           @media(max-height:570px){.work-canvas{min-height:582px}}
@@ -276,13 +310,47 @@ import "/nikas_house/frontend/nikas-house-hero.js?build=v1_0_3_beta009_b001";
               <button class="heading" id="heading" type="button" aria-label="Дом сейчас — перейти к обзору" aria-describedby="header-version">
                 <ha-icon class="brand-icon" icon="mdi:home-outline" aria-hidden="true"></ha-icon>
                 <span class="brand-name" aria-hidden="true">Home Assistant NikaS</span>
-                <span class="heading-caption"><strong class="heading-title">Дом сейчас</strong><span class="heading-separator" aria-hidden="true">·</span><span id="header-version">UI v${UI_VERSION} / —</span></span>
+                 <span class="heading-caption"><strong class="heading-title">Дом сейчас</strong><span class="heading-separator" aria-hidden="true">·</span><span id="header-version">UI v${UI_VERSION}<span id="header-integration-version"> / —</span></span></span>
               </button>
               <button class="rail" id="refresh" type="button" aria-label="Обновить"><ha-icon icon="mdi:refresh"></ha-icon></button>
             </div>
           </header>
           <main class="canvas-viewport" aria-label="Рабочая область панели Дом">
-            <div class="work-canvas"><div class="work-content"><nikas-house-main-hero></nikas-house-main-hero></div></div>
+            <div class="work-canvas"><div class="work-content">
+              <nikas-house-main-hero data-section="home"></nikas-house-main-hero>
+              <section class="section-view" data-section="telemetry" aria-labelledby="telemetry-title" hidden>
+                <h2 id="telemetry-title">Телеметрия</h2>
+                <dl>
+                  <div><dt>Фаза A</dt><dd data-reading="phase-a">Нет данных</dd></div>
+                  <div><dt>Фаза B</dt><dd data-reading="phase-b">Нет данных</dd></div>
+                  <div><dt>Фаза C</dt><dd data-reading="phase-c">Нет данных</dd></div>
+                  <div><dt>Давление воды</dt><dd data-reading="water">Нет данных</dd></div>
+                  <div><dt>Интернет</dt><dd data-reading="internet">Нет данных</dd></div>
+                  <div><dt>Температура основного котла</dt><dd data-reading="heating">Нет данных</dd></div>
+                </dl>
+                <div class="section-links">
+                  <a class="section-link" data-section-route="infrastructure" hidden>Инфраструктура</a>
+                  <a class="section-link" data-section-route="actions" hidden>Действия</a>
+                </div>
+              </section>
+              <section class="section-view" data-section="statistics" aria-labelledby="statistics-title" hidden>
+                <h2 id="statistics-title">Статистика</h2>
+                <div class="section-links">
+                  <a class="section-link" data-section-route="history" hidden>История Home Assistant</a>
+                  <a class="section-link" data-section-route="electricity" hidden>Электросеть</a>
+                  <a class="section-link" data-section-route="water" hidden>Учёт воды</a>
+                  <a class="section-link" data-section-route="heating" hidden>Отопление</a>
+                </div>
+              </section>
+              <section class="section-view" data-section="settings" aria-labelledby="settings-title" hidden>
+                <h2 id="settings-title">Настройки</h2>
+                <dl>
+                  <div><dt>Версия UI</dt><dd>${UI_VERSION}</dd></div>
+                  <div><dt>Версия интеграции</dt><dd id="settings-integration-version">—</dd></div>
+                </dl>
+                <button class="section-link" id="reset-scale" type="button">Сбросить масштаб</button>
+              </section>
+            </div></div>
           </main>
           <div class="bottom"><nav class="primary-nav" aria-label="Основная навигация"></nav></div>
           <div class="scale-status" role="status" aria-live="polite">Масштаб 100%</div>
@@ -297,6 +365,8 @@ import "/nikas_house/frontend/nikas-house-hero.js?build=v1_0_3_beta009_b001";
       };
       this.shadowRoot.getElementById("heading").onclick = () => navigate("/home/overview");
       this.shadowRoot.getElementById("refresh").onclick = () => this._refresh();
+      const resetScale = this.shadowRoot.getElementById("reset-scale");
+      if (resetScale) resetScale.onclick = () => this._resetTransform(true);
     }
 
     async _refresh() {
@@ -358,10 +428,11 @@ import "/nikas_house/frontend/nikas-house-hero.js?build=v1_0_3_beta009_b001";
       const config = this._config();
       const title = this.shadowRoot?.querySelector(".heading-title");
       if (title && config.title) title.textContent = config.title;
-      const versionLabel = this.shadowRoot?.getElementById("header-version");
       const integrationVersion = config.integration_version || "—";
-      const versionText = `UI v${UI_VERSION} / ${integrationVersion}`;
-      if (versionLabel && versionLabel.textContent !== versionText) versionLabel.textContent = versionText;
+      const versionLabel = this.shadowRoot?.getElementById("header-integration-version");
+      if (versionLabel) versionLabel.textContent = ` / ${integrationVersion}`;
+      const settingsVersion = this.shadowRoot?.getElementById("settings-integration-version");
+      if (settingsVersion) settingsVersion.textContent = integrationVersion;
 
       const hero = this.shadowRoot?.querySelector("nikas-house-main-hero");
       if (hero && config.hero && hero._nikasConfig !== config.hero) {
@@ -369,23 +440,46 @@ import "/nikas_house/frontend/nikas-house-hero.js?build=v1_0_3_beta009_b001";
         hero.setConfig({ ...config.hero, standalone: true });
       }
       if (hero && this._hass) hero.hass = this._hass;
+      this._renderSectionLinks(config.hero?.routes || {});
       this._renderTabs();
+    }
+
+    _renderSectionLinks(routes) {
+      for (const link of this.shadowRoot.querySelectorAll("[data-section-route]")) {
+        const path = routes[link.dataset.sectionRoute];
+        if (typeof path !== "string" || !/^\/(?!\/)/.test(path)) {
+          link.hidden = true;
+          link.removeAttribute("href");
+          continue;
+        }
+        link.hidden = false;
+        link.setAttribute("href", path);
+        link.onclick = (event) => {
+          if (event.button !== 0 || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
+          event.preventDefault();
+          this._resetForNavigation();
+          navigate(path);
+        };
+      }
     }
 
     _renderTabs() {
       const nav = this.shadowRoot?.querySelector("nav");
       if (!nav) return;
       const tabs = Array.isArray(this._config().tabs) ? this._config().tabs : [];
+      if (this._tabs === tabs) {
+        this._syncSection();
+        return;
+      }
+      this._tabs = tabs;
       nav.style.setProperty("--house-tab-count", String(Math.max(tabs.length, 1)));
       nav.replaceChildren();
 
       for (const tab of tabs) {
         const button = document.createElement("button");
-        const active = tab.id === "home" || window.location.pathname === tab.path;
         button.type = "button";
-        button.className = `tab${active ? " active" : ""}`;
-        button.disabled = active;
-        if (active) button.setAttribute("aria-current", "page");
+        button.className = "tab";
+        button.dataset.tabId = tab.id;
 
         const icon = document.createElement("ha-icon");
         icon.setAttribute("icon", tab.icon || "mdi:view-dashboard-outline");
@@ -394,12 +488,50 @@ import "/nikas_house/frontend/nikas-house-hero.js?build=v1_0_3_beta009_b001";
         label.textContent = tab.label || tab.title || tab.id;
         button.append(icon, label);
         button.onclick = () => {
-          if (!active) {
-            this._resetForNavigation();
+          if (button.getAttribute("aria-current") !== "page") {
+            if (tab.id !== "home" && !LOCAL_SECTIONS.has(tab.id)) this._resetForNavigation();
             navigate(tab.path);
           }
         };
         nav.appendChild(button);
+      }
+      this._syncSection();
+    }
+
+    _syncSection() {
+      const path = window.location.pathname.replace(/\/$/, "");
+      const tabId = this._tabs?.find((tab) => tab.path === path)?.id || "home";
+      const sectionId = LOCAL_SECTIONS.has(tabId) ? tabId : "home";
+      for (const button of this.shadowRoot.querySelectorAll("[data-tab-id]")) {
+        const active = button.dataset.tabId === tabId;
+        button.classList.toggle("active", active);
+        if (active) button.setAttribute("aria-current", "page");
+        else button.removeAttribute("aria-current");
+      }
+      if (this._activeSection !== sectionId) {
+        this._activeSection = sectionId;
+        for (const section of this.shadowRoot.querySelectorAll("[data-section]")) {
+          section.hidden = section.dataset.section !== sectionId;
+        }
+        this._resetForNavigation();
+      }
+      if (sectionId === "telemetry") this._updateTelemetry();
+    }
+
+    _updateTelemetry() {
+      const entities = this._config().hero?.entities || {};
+      const readings = [
+        ["phase-a", entities.power?.[0], "В"],
+        ["phase-b", entities.power?.[1], "В"],
+        ["phase-c", entities.power?.[2], "В"],
+        ["water", entities.water, "бар"],
+        ["internet", entities.internet],
+        ["heating", entities.heating?.main_temp, "°C"],
+      ];
+      for (const [name, id, unit] of readings) {
+        const node = this.shadowRoot.querySelector(`[data-reading="${name}"]`);
+        const text = readingText(this._hass, id, unit);
+        if (node.textContent !== text) node.textContent = text;
       }
     }
 

@@ -16,7 +16,7 @@ def test_house_navigation_keeps_external_route_ownership() -> None:
     assert registry["global_tabs"] == [
         {
             "id": "home",
-            "label": "Дом",
+            "label": "Обзор",
             "icon": "mdi:home-outline",
             "path": "/dashboard-house-v13/home",
         },
@@ -27,16 +27,22 @@ def test_house_navigation_keeps_external_route_ownership() -> None:
             "path": "/dashboard-rooms-v11/rooms",
         },
         {
-            "id": "actions",
-            "label": "Действия",
-            "icon": "mdi:lightning-bolt-outline",
-            "path": "/dashboard-actions/home",
+            "id": "telemetry",
+            "label": "Телеметрия",
+            "icon": "mdi:pulse",
+            "path": "/dashboard-house-v13/telemetry",
         },
         {
-            "id": "infrastructure",
-            "label": "Инфра",
-            "icon": "mdi:server-network",
-            "path": "/dashboard-infrastructure/overview",
+            "id": "statistics",
+            "label": "Статистика",
+            "icon": "mdi:chart-bar",
+            "path": "/dashboard-house-v13/statistics",
+        },
+        {
+            "id": "settings",
+            "label": "Настройки",
+            "icon": "mdi:cog-outline",
+            "path": "/dashboard-house-v13/settings",
         },
     ]
 

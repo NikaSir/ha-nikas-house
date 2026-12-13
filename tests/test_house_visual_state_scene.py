@@ -146,8 +146,8 @@ def test_house_utility_cards_include_a_separate_boiler_flame() -> None:
     assert ".utility-card strong{font-size:16px}" in bundle
     assert "utility-copy" not in bundle
     assert "utility-card ha-icon" not in bundle
-    assert 'this._utility("Электросеть",power.tone,routes.electricity,power.detail || power.label)' in bundle
-    assert 'this._utility("Вода",water.tone,routes.water,water.label)' in bundle
+    assert 'this._utility("Электросеть",power.tone,routes.electricity,powerDetail)' in bundle
+    assert 'this._utility("Вода",water.tone,routes.water,waterDetail)' in bundle
     assert 'this._utility("Интернет",internet.tone,routes.network,internet.label)' in bundle
     assert 'this._heatingUtility(heating,routes.heating)' in bundle
     assert 'class="boiler-flame" icon="mdi:fire"' in bundle

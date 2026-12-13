@@ -3,7 +3,7 @@ kind: PanelManifest
 metadata:
   id: nikas_house_v13
   title: Дом
-  version: 1.0.3-beta009
+  version: 1.0.3-beta010
   description: House-only specialized overview; all detail dashboards remain external navigation targets.
 spec:
   dashboard_path: /dashboard-house-v13
@@ -61,6 +61,7 @@ spec:
     water: /dashboard-water
     electricity: /dashboard-lider
     network: /dashboard-keenetic
+    history: /history
     equipment: /dashboard-infrastructure/overview
     irrigation: /dashboard-irrigation
     ups: /dashboard-ups
