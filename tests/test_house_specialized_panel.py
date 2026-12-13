@@ -246,9 +246,8 @@ def test_house_panel_uses_one_transform_owned_canvas_and_native_chrome() -> None
     assert "mdi:arrow-left" not in frontend
     assert frontend.index('<header class="header">') < frontend.index('class="canvas-viewport"')
     assert frontend.index('class="canvas-viewport"') < frontend.index('<div class="bottom">')
-    assert ".tab ha-icon{--mdc-icon-size:26px" in frontend
     assert "height:52px" in frontend
-    assert "box-shadow:0 7px 20px rgba(23,45,76,.08)" in frontend
+    assert ".rail{width:44px;height:44px" in frontend
     assert "nikas-house-main-hero{position:absolute;inset:12px 12px 20px" in frontend
     assert "height:100dvh" not in frontend
     assert "position:fixed" not in frontend

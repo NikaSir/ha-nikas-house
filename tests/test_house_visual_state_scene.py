@@ -80,10 +80,10 @@ def test_house_visual_scene_is_daytime_light_and_mobile_first() -> None:
     assert "background-size:cover" in bundle
     assert "background-position:center 50%" in bundle
 
-    # The light theme is deliberate; dark mode is a later independent pass.
-    assert "background:rgba(255,255,255,.86)" in bundle
-    assert "--ink:#15202b" in bundle
-    assert "--muted:#4f5d69" in bundle
+    # Opaque card surfaces follow the Home Assistant theme in the live photo scene.
+    assert 'this.toggleAttribute("dark", Boolean(hass?.themes?.darkMode))' in bundle
+    assert "background:var(--scene-card)" in bundle
+    assert "--scene-card:var(--card-background-color" in bundle
 
     # Five top statuses remain legible by stacking icon/text vertically on mobile.
     assert "flex-direction:column" in bundle

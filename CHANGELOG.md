@@ -12,6 +12,12 @@
 - Extend both snapshot schema copies with the optional parent relation. Update snapshot producers and validators together; older strict validators do not accept this new optional field.
 - Add regression coverage for child topology, inherited and overridden areas, missing parents, deterministic snapshots, and legacy HA registries.
 
+## 0.1.5-beta010 · UI 1.0.3-beta009
+
+- Для «Дом сейчас» применены тёплые поверхности, белые карточки и жёлтая подсветка активной вкладки по образцу «Отопления».
+- При ширине панели от 940 CSS px четыре вкладки располагаются в шапке, сохраняют высоту 44 px и равномерно распределяют доступную ширину. На узком экране вкладки высотой 52 px располагаются внизу.
+- Карточки поверх фотографии и метки окон, ворот и входной двери используют общий стиль. Подписи ресурсов показывают состояния текстом и цветом.
+
 ## 0.1.5-beta009 · UI 1.0.3-beta008
 
 - В заголовке видны полные версии панели и установленной интеграции.
