@@ -278,9 +278,8 @@ class NikasHouseHero extends HTMLElement {
     if (pressure === null || mainFault === null || reserveFault === null) {
       return { active, idle, tone: "grey", detail: "Нет данных" };
     }
-    if (!active) {
-      return { active, idle, tone: "green", detail: idle ? "Ожидание" : "Активность неизвестна" };
-    }
+    if (idle) return { active, idle, tone: "green", detail: "Ожидание" };
+    if (!active) return { active, idle, tone: "grey", detail: "Активность неизвестна" };
     const name = mainActive ? "Основной" : "Резервный";
     const temperature = numeric(this._state(mainActive ? cfg.main_temp : cfg.reserve_temp));
     const detail = temperature === null ? name : `${name} · ${temperature.toFixed(0)} °C`;
@@ -289,10 +288,12 @@ class NikasHouseHero extends HTMLElement {
 
   _weather(id) {
     const entity = this._entity(id);
-    if (!entity || BAD_STATES.has(String(entity.state).toLowerCase())) return { label: "Погода", detail: "Нет данных", icon: "mdi:weather-cloudy", tone: "grey" };
+    if (!entity || BAD_STATES.has(String(entity.state).toLowerCase())) return { label: "—", detail: "Нет данных", icon: "mdi:weather-cloudy", tone: "grey" };
     const temperature = numeric(entity.attributes?.temperature);
+    const unit = entity.attributes?.temperature_unit || this._hass?.config?.unit_system?.temperature;
+    const reading = temperature?.toLocaleString("ru-RU", { minimumFractionDigits: 1, maximumFractionDigits: 1 }).replace("-", "−");
     return {
-      label: temperature === null ? WEATHER_LABELS[entity.state] ?? entity.state : `${temperature.toFixed(1)}°`,
+      label: temperature === null ? "—" : `${reading}${unit ? ` ${unit}` : "°"}`,
       detail: WEATHER_LABELS[entity.state] ?? entity.state,
       icon: WEATHER_ICONS[entity.state] ?? "mdi:weather-partly-cloudy",
       tone: "blue",
@@ -308,11 +309,9 @@ class NikasHouseHero extends HTMLElement {
 
   _access(id, label, kind = "door") {
     const state = this._state(id);
-    const openIcon = kind === "gate" ? "mdi:garage-open" : "mdi:door-open";
-    const closedIcon = kind === "gate" ? "mdi:garage" : "mdi:door-closed";
-    if (state === "on") return { label, detail: "Открыто", tone: "yellow", icon: openIcon };
-    if (state === "off") return { label, detail: "Закрыто", tone: "green", icon: closedIcon };
-    return { label, detail: "Нет данных", tone: "grey", icon: kind === "gate" ? "mdi:garage-alert" : "mdi:door-alert" };
+    if (state === "on") return { label, detail: kind === "gate" ? "Открыты" : "Открыта", tone: "yellow" };
+    if (state === "off") return { label, detail: kind === "gate" ? "Закрыты" : "Закрыта", tone: "green" };
+    return { label, detail: "Нет данных", tone: "grey" };
   }
 
   _navigate(path) {
@@ -374,15 +373,21 @@ class NikasHouseHero extends HTMLElement {
     const windows = this._binarySummary(entities.windows);
     const doors = this._binarySummary(entities.doors);
     const gate = this._access(entities.access?.sectional, "Ворота", "gate");
-    const entrance = this._access(entities.access?.entrance, "Входная");
+    const entrance = this._access(entities.access?.entrance, "Входная дверь");
     const weather = this._weather(entities.weather);
     const cameras = this._camera(entities.cameras);
     const power = this._power(entities.power);
+    const powerDetail = ["orange", "red"].includes(power.tone)
+      ? `${power.detail} · ${power.label}` : power.detail || power.label;
     const water = this._water(entities.water);
+    const waterDetail = water.tone === "orange" ? `${water.label} · Вне нормы` : water.label;
     const internet = this._internet(entities.internet);
     const heating = this._heating(entities.heating ?? {});
 
-    const windowLabel = windows.available > 0 ? `${windows.active} открыто` : "Нет данных";
+    let windowLabel = "Нет данных";
+    if (windows.available > 0) {
+      windowLabel = windows.active === 0 && windows.missing === 0 ? "Все закрыты" : `${windows.active} открыто`;
+    }
     const windowDetail = windows.available > 0 && windows.missing ? ` · ${windows.detail}` : "";
     const now = new Date();
     const time = now.toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" });
@@ -390,49 +395,54 @@ class NikasHouseHero extends HTMLElement {
 
     const markup = `<style>
       :host{
-        display:block;
-        --green:#348644;--yellow:#925019;--orange:#96501d;--red:#b83033;--blue:#007b9e;--grey:#62615f;
+        display:block;container-type:inline-size;
+        --green:#22683a;--yellow:#916100;--orange:#a74b0b;--red:#b83033;--blue:#007b9e;--grey:#62615f;
         --ink:#191919;--muted:#575757;--scene-card:#fbfbfb;--scene-border:#d9d8d6;--scene-frame:#efeeec;
-        --green-chip:#e9f1e9;--green-chip-ink:#2d6c3a;--warning-chip:#f3eae3;--warning-chip-ink:#8c4616;
-        --red-chip:#f6e5e5;--red-chip-ink:#a52c30;--grey-chip:#eeedeb;--grey-chip-ink:#575757;
-        --zone-green:#3a984c;--zone-orange:#ac621f;
+        --green-surface:#e4f2e6;--green-border:#a9caae;
+        --yellow-surface:#fff1c6;--yellow-border:#d9b560;
+        --pink-surface:#fce6ed;--pink-border:#e1abbc;
+        --blue-surface:#e7f3fd;--blue-border:#b7d4e6;
+        --zone-green:#3a984c;
       }
       :host([dark]){
-        --green:#87ce92;--yellow:#f3bf85;--orange:#f3ae79;--red:#f38c91;--blue:#84cfe3;--grey:#c3bdb7;
+        --green:#a4d8ac;--yellow:#f5ce70;--orange:#ffc19a;--red:#f38c91;--blue:#84cfe3;--grey:#c3bdb7;
         --ink:var(--primary-text-color,#f3f1ee);--muted:var(--secondary-text-color,#c3bdb7);
         --scene-card:var(--card-background-color,var(--ha-card-background,#252321));
         --scene-border:var(--divider-color,#494440);--scene-frame:var(--primary-background-color,#1d1b19);
-        --green-chip:#283b2d;--green-chip-ink:#a4d8ac;--warning-chip:#463427;--warning-chip-ink:#ffd0a6;
-        --red-chip:#4a2d2f;--red-chip-ink:#ffc0c2;--grey-chip:#393632;--grey-chip-ink:#d7d0c8;
-        --zone-green:#81c78c;--zone-orange:#efa369;
+        --green-surface:#283b2d;--green-border:#56715c;
+        --yellow-surface:#483b23;--yellow-border:#826d41;
+        --pink-surface:#482d3b;--pink-border:#84596e;
+        --blue-surface:#253947;--blue-border:#4d6b7d;
+        --zone-green:#81c78c;
       }
       ha-card{overflow:hidden;border-radius:14px;background:var(--scene-frame);border:1px solid var(--scene-border);box-shadow:0 0 0 4px var(--scene-frame)}
       .hero{position:relative;height:760px;min-height:calc(100svh - 166px);max-height:850px;overflow:hidden;background:linear-gradient(180deg,rgba(255,255,255,.16),rgba(255,255,255,0) 30%,rgba(255,255,255,.06) 76%,rgba(235,248,255,.18)),url("${escapeHtml(asset)}") center 50%/cover no-repeat;color:var(--ink);font-family:var(--paper-font-body1_-_font-family,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif)}
       button{font:inherit;color:inherit}
       .top-grid{position:absolute;z-index:4;left:12px;right:12px;top:12px;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
       .status-card,.float-card,.utility-card,.callout{border:1px solid var(--scene-border);background:var(--scene-card);border-radius:12px}
+      :is(.status-card,.float-card,.utility-card,.callout){background:var(--status-surface,var(--scene-card));border-color:var(--status-border,var(--scene-border))}
       .status-card{min-width:0;height:74px;padding:9px 8px;border-radius:16px;display:flex;gap:7px;align-items:center;cursor:pointer;text-align:left;appearance:none}
       [hidden]{display:none!important}.status-card ha-icon{width:24px;flex:0 0 24px}.status-copy{min-width:0;display:flex;flex-direction:column;line-height:1.1}.status-copy small{font-size:12px;font-weight:750;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.status-copy strong{margin-top:5px;font-size:15px;font-weight:850;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.status-copy em{margin-top:4px;font-size:12px;font-style:normal;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-      .green{--status-tone:var(--green)}.yellow{--status-tone:var(--yellow)}.orange{--status-tone:var(--orange)}
-      .red{--status-tone:var(--red)}.blue{--status-tone:var(--blue)}.grey{--status-tone:var(--grey)}
+      .green{--status-tone:var(--green);--status-surface:var(--green-surface);--status-border:var(--green-border)}
+      .yellow{--status-tone:var(--yellow);--status-surface:var(--yellow-surface);--status-border:var(--yellow-border)}
+      :is(.orange,.red,.grey){--status-tone:var(--orange);--status-surface:var(--pink-surface);--status-border:var(--pink-border)}
+      .blue{--status-tone:var(--blue)}
+      :is(.weather-card,.info-card.blue){--status-surface:var(--blue-surface);--status-border:var(--blue-border)}
       .status-card ha-icon,.info-card ha-icon{color:var(--status-tone)}
-      .status-card.orange em{color:var(--orange)}
+      .status-card:is(.orange,.red,.grey) em{color:var(--status-tone)}
+      :is(.info-card.green,.info-card.orange,.info-card.red,.info-card.grey) strong,.utility-card span,.callout span{color:var(--status-tone)}
       .info-grid{position:absolute;z-index:4;left:12px;right:12px;top:102px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
       .info-card{min-width:0;min-height:66px;border-radius:16px;padding:10px 14px;display:flex;align-items:center;gap:10px;text-align:left;appearance:none}.info-card[data-route]{cursor:pointer}.info-card ha-icon{--mdc-icon-size:25px;width:25px;height:25px;flex:0 0 25px}.info-copy{min-width:0;display:flex;flex-direction:column;line-height:1.12}.info-copy small{font-size:12px;font-weight:750;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.info-copy strong{margin-top:4px;font-size:20px;font-weight:850;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.info-copy em{margin-top:3px;font-size:12px;font-style:normal;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-      .zones{position:absolute;z-index:2;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}.zone{fill:none;stroke:var(--zone-green);stroke-width:4;vector-effect:non-scaling-stroke;filter:drop-shadow(0 0 7px rgba(46,189,89,.34))}.zone.yellow{stroke:var(--yellow);filter:drop-shadow(0 0 7px rgba(255,191,0,.42))}.zone.orange{stroke:var(--zone-orange);filter:drop-shadow(0 0 7px rgba(242,139,0,.42))}.zone.red{stroke:var(--red);filter:drop-shadow(0 0 7px rgba(229,57,53,.4))}.zone.grey{stroke:rgba(122,137,148,.6);filter:none}
+      .zones{position:absolute;z-index:2;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}.zone{fill:none;stroke:var(--zone-green);stroke-width:4;vector-effect:non-scaling-stroke;filter:drop-shadow(0 0 7px rgba(46,189,89,.34))}.zone.yellow{stroke:var(--yellow);filter:drop-shadow(0 0 7px rgba(255,191,0,.42))}.zone.orange{stroke:var(--orange);filter:drop-shadow(0 0 7px rgba(242,139,0,.42))}.zone.red{stroke:var(--red);filter:drop-shadow(0 0 7px rgba(229,57,53,.4))}.zone.grey{stroke:var(--orange);stroke-dasharray:6 4;filter:none}
       .callout{position:absolute;z-index:4;padding:9px 12px;cursor:pointer;min-width:108px;appearance:none}.callout b{display:block;font-size:13px;color:var(--ink)}.callout span{display:block;margin-top:3px;font-size:12px;font-weight:800}.window-callout{left:7%;top:max(39%,286px)}.gate-callout{left:4%;top:max(59%,344px)}.door-callout{right:5%;top:56%}
       .utilities{position:absolute;z-index:4;left:12px;right:12px;bottom:12px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.utility-card{padding:8px 10px;min-height:60px;cursor:pointer;appearance:none;display:grid;align-content:center;justify-items:center;text-align:center}
-      .utility-card span{border-radius:6px;padding:3px 7px;font-size:12px;font-weight:700;line-height:1.15}
-      .utility-card.green span{background:var(--green-chip);color:var(--green-chip-ink)}
-      .utility-card:is(.yellow,.orange) span{background:var(--warning-chip);color:var(--warning-chip-ink)}
-      .utility-card.red span{background:var(--red-chip);color:var(--red-chip-ink)}
-      .utility-card.grey span{background:var(--grey-chip);color:var(--grey-chip-ink)}
+      .utility-card span{padding:3px 0;font-size:12px;font-weight:700;line-height:1.15}
       .utility-card strong{margin-top:3px;min-width:0;max-width:100%;font-size:17px;font-weight:700;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-      .heating-title{display:inline-flex;align-items:center;gap:4px}.heating-title .boiler-flame{--mdc-icon-size:16px;width:16px;height:16px;flex:0 0 16px;color:var(--grey)}.heating-title .boiler-flame[data-active="true"]{color:#e53935}
+      .heating-title{display:inline-flex;align-items:center;gap:4px}.heating-title .boiler-flame{--mdc-icon-size:16px;width:16px;height:16px;flex:0 0 16px;color:var(--grey)}.heating-title .boiler-flame[data-active="true"]{color:var(--orange)}
       [data-route]:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
-      @media(max-width:600px){
+      @container(max-width:600px){
         .hero{height:var(--house-hero-available-height,calc(100dvh - 224px));min-height:0;max-height:none;background-size:cover;background-position:center 50%}
-        .top-grid{gap:5px;left:8px;right:8px;top:8px}.status-card{box-sizing:border-box;height:92px;padding:5px 3px;gap:2px;flex-direction:column;justify-content:center;text-align:center}.status-card ha-icon{width:20px;flex:0 0 20px}.status-copy{width:100%;align-items:center}.status-copy small{font-size:12px}.status-copy strong{margin-top:2px;font-size:14px}.status-copy em{margin-top:2px;white-space:normal;line-height:12px;min-height:24px}
+        .top-grid{gap:4px;left:6px;right:6px;top:8px}.status-card{box-sizing:border-box;height:92px;padding:5px 0;gap:2px;flex-direction:column;justify-content:center;text-align:center}.status-card ha-icon{width:20px;flex:0 0 20px}.status-copy{width:100%;align-items:center}.status-copy small{font-size:12px;max-width:100%}.status-copy strong{margin-top:2px;font-size:14px}.status-copy em{margin-top:2px;white-space:normal;line-height:12px;min-height:24px;letter-spacing:-.04em}
         .info-grid{left:8px;right:8px;top:108px;gap:6px}.info-card{min-height:58px;padding:7px 9px;gap:7px}.info-card ha-icon{--mdc-icon-size:21px;width:21px;height:21px;flex-basis:21px}.info-copy small{font-size:12px}.info-copy strong{font-size:17px}.info-copy em{font-size:12px}
         .window-callout{left:5%;top:max(38%,268px)}.gate-callout{left:3%;top:max(57%,325px)}.door-callout{right:3%;top:55%}.callout{min-width:92px;padding:7px 8px}.callout b{font-size:12px}.callout span{font-size:12px}
         .utilities{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;left:8px;right:8px;bottom:8px}.utility-card{min-height:56px;padding:7px 8px}.utility-card strong{font-size:16px}
@@ -442,14 +452,14 @@ class NikasHouseHero extends HTMLElement {
     </style>
     <ha-card><div class="hero" aria-label="${escapeHtml(this._config.title || "Дом сейчас")}">
       <div class="top-grid">
-        ${this._card("mdi:window-open-variant","Окна",windows.value,windows.tone,windowsRoute,windows.detail)}
-        ${this._card("mdi:door-open","Двери",doors.value,doors.tone,doorsRoute,doors.detail)}
-        ${this._card("mdi:lightbulb-group","Свет",lights.value,lights.tone,routes.lights,lights.detail)}
-        ${this._card("mdi:motion-sensor","Движение",motion.value,motion.tone,routes.activity,motion.detail)}
+        ${this._card(windows.active ? "mdi:window-open-variant" : "mdi:window-closed-variant","Окна",windows.value,windows.tone,windowsRoute,windows.detail || "открыто")}
+        ${this._card(doors.active ? "mdi:door-open" : "mdi:door-closed","Двери",doors.value,doors.tone,doorsRoute,doors.detail || "открыто")}
+        ${this._card("mdi:lightbulb-group","Свет",lights.value,lights.tone,routes.lights,lights.detail || "вкл.")}
+        ${this._card("mdi:motion-sensor","Движение",motion.value,motion.tone,routes.activity,motion.detail || (motion.active ? "есть" : "нет"))}
         ${this._card("mdi:thermostat","Климат",climate.value,climate.tone,routes.climate,climate.detail)}
       </div>
       <div class="info-grid">
-        <button class="info-card float-card ${weather.tone}" data-route="${escapeHtml(routes.weather)}" type="button"><ha-icon icon="${escapeHtml(weather.icon)}"></ha-icon><span class="info-copy"><small>Погода</small><strong>${escapeHtml(weather.label)}</strong><em>${escapeHtml(weather.detail)}</em></span></button>
+        <button class="info-card float-card weather-card ${weather.tone}" data-route="${escapeHtml(routes.weather)}" type="button"><ha-icon icon="${escapeHtml(weather.icon)}"></ha-icon><span class="info-copy"><small>Погода</small><strong>${escapeHtml(weather.label)}</strong><em>${escapeHtml(weather.detail)}</em></span></button>
         <button class="info-card float-card ${security.tone}" data-route="${escapeHtml(routes.safety)}" type="button"><ha-icon icon="${escapeHtml(security.icon)}"></ha-icon><span class="info-copy"><small>Защита</small><strong>${escapeHtml(security.label)}</strong><em>${escapeHtml(security.detail || "Состояние дома")}</em></span></button>
         <div class="info-card float-card blue"><ha-icon icon="mdi:calendar-clock"></ha-icon><span class="info-copy"><small>Дата и время</small><strong>${escapeHtml(time)}</strong><em>${escapeHtml(date)}</em></span></div>
         <button class="info-card float-card ${cameras.tone}" data-route="${escapeHtml(routes.cameras)}" type="button"><ha-icon icon="${escapeHtml(cameras.icon)}"></ha-icon><span class="info-copy"><small>Камеры</small><strong>${escapeHtml(cameras.label)}</strong><em>${escapeHtml(cameras.detail)}</em></span></button>
@@ -463,8 +473,8 @@ class NikasHouseHero extends HTMLElement {
       <button class="callout gate-callout ${gate.tone}" data-route="${escapeHtml(accessRoute)}" type="button"><b>${escapeHtml(gate.label)}</b><span>${escapeHtml(gate.detail)}</span></button>
       <button class="callout door-callout ${entrance.tone}" data-route="${escapeHtml(accessRoute)}" type="button"><b>${escapeHtml(entrance.label)}</b><span>${escapeHtml(entrance.detail)}</span></button>
       <div class="utilities">
-        ${this._utility("Электросеть",power.tone,routes.electricity,power.detail || power.label)}
-        ${this._utility("Вода",water.tone,routes.water,water.label)}
+        ${this._utility("Электросеть",power.tone,routes.electricity,powerDetail)}
+        ${this._utility("Вода",water.tone,routes.water,waterDetail)}
         ${this._utility("Интернет",internet.tone,routes.network,internet.label)}
         ${this._heatingUtility(heating,routes.heating)}
       </div>

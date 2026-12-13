@@ -12,6 +12,12 @@
 - Extend both snapshot schema copies with the optional parent relation. Update snapshot producers and validators together; older strict validators do not accept this new optional field.
 - Add regression coverage for child topology, inherited and overridden areas, missing parents, deterministic snapshots, and legacy HA registries.
 
+## 0.1.5-beta011 · UI 1.0.3-beta010
+
+- Добавлены вкладки «Обзор», «Помещения», «Телеметрия», «Статистика» и «Настройки». В компактной шапке показывается версия UI, обе версии доступны в настройках.
+- Карточки сводки, защиты, камер и инфраструктуры получают заливку на всю площадь по состоянию. Погода и дата имеют бледно-голубой фон.
+- Таблички окон, ворот и входной двери показывают закрытие, открытие и отсутствие данных текстом и цветом.
+
 ## 0.1.5-beta010 · UI 1.0.3-beta009
 
 - Для «Дом сейчас» применены тёплые поверхности, белые карточки и жёлтая подсветка активной вкладки по образцу «Отопления».

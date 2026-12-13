@@ -7,10 +7,11 @@ const {version: integrationVersion} = require('../custom_components/nikas_house/
 const {ui_version: uiVersion} = require('../.nikas-ui-standard.json');
 const bundle = fs.readFileSync(path.join(__dirname, '../custom_components/nikas_house/frontend/dist/nikas-house-overview.js'), 'utf8');
 const tabs = [
-  {id:'home', label:'Дом', path:'/dashboard-house-v13/home'},
+  {id:'home', label:'Обзор', path:'/dashboard-house-v13/home'},
   {id:'rooms', label:'Помещения', path:'/dashboard-rooms-v11/rooms'},
-  {id:'actions', label:'Действия', path:'/dashboard-actions/home'},
-  {id:'infrastructure', label:'Инфра', path:'/dashboard-infrastructure/overview'},
+  {id:'telemetry', label:'Телеметрия', path:'/dashboard-house-v13/telemetry'},
+  {id:'statistics', label:'Статистика', path:'/dashboard-house-v13/statistics'},
+  {id:'settings', label:'Настройки', path:'/dashboard-house-v13/settings'},
 ];
 const wideNavigationWidth = 940;
 
@@ -30,7 +31,9 @@ const wideNavigationWidth = 940;
       const page = await browser.newPage({viewport: {width, height}});
       const errors = [];
       page.on('pageerror', error => errors.push(error.message));
-      await page.setContent(`<style>html,body{margin:0;height:100%;--paper-font-body1_-_font-family:"DejaVu Sans",sans-serif}
+      await page.route('https://house.test/**', route => route.fulfill({contentType:'text/html', body:'<!doctype html>'}));
+      await page.goto('https://house.test/dashboard-house-v13/home');
+      await page.setContent(`<!doctype html><style>html,body{margin:0;height:100%;--paper-font-body1_-_font-family:"DejaVu Sans",sans-serif}
         body{display:grid;grid-template-columns:${sidebar}px minmax(0,1fr)}
         ha-panel,ha-card{display:block;position:relative;min-width:0}</style><aside></aside><ha-panel></ha-panel>`);
       await page.evaluate(() => {
@@ -57,7 +60,8 @@ const wideNavigationWidth = 940;
             main_error: 'sensor.main_error',
             reserve_error: 'sensor.reserve_error',
           }
-        }, routes: {water: '/dashboard-water', heating: '/dashboard-zont'}}, tabs}};
+        }, routes: {water: '/dashboard-water', heating: '/dashboard-zont', history: '/history',
+          actions: '/dashboard-actions/home', infrastructure: '/dashboard-infrastructure/overview'}}, tabs}};
         panel.hass = {themes: {darkMode: true}, states: {
           'binary_sensor.front_window': {state:'off'},
           'climate.current': {state:'heat', attributes:{hvac_action:'heating'}},
@@ -73,10 +77,10 @@ const wideNavigationWidth = 940;
         window.testPanel = panel;
       }, {integrationVersion, tabs});
       await page.waitForTimeout(100);
-      const versionLabel = await page.evaluate(({integrationVersion, uiVersion}) => {
+      const versionLabel = await page.evaluate(({integrationVersion, uiVersion, wide}) => {
         const panel = window.testPanel;
         const label = panel.shadowRoot.getElementById('header-version');
-        const text = label.textContent;
+        const text = label.innerText;
         const range = document.createRange();
         range.selectNodeContents(label);
         const textBounds = range.getBoundingClientRect();
@@ -84,11 +88,12 @@ const wideNavigationWidth = 940;
         const style = getComputedStyle(label);
         const panelConfig = panel.panel.config;
         panel.panel = {config: {...panelConfig, integration_version: null}};
-        const fallback = label.textContent;
+        const fallback = label.innerText;
         panel.panel = {config: panelConfig};
         return {
-          text, expected: `UI v${uiVersion} / ${integrationVersion}`,
-          fallback, expectedFallback: `UI v${uiVersion} / —`,
+          text, expected: wide ? `UI v${uiVersion} / ${integrationVersion}` : `UI v${uiVersion}`,
+          fallback, expectedFallback: wide ? `UI v${uiVersion} / —` : `UI v${uiVersion}`,
+          settingsVersion: panel.shadowRoot.getElementById('settings-integration-version').textContent,
           clipped: textBounds.left < bounds.left - 1 || textBounds.right > bounds.right + 1,
           textWidth: textBounds.width,
           availableWidth: bounds.width,
@@ -97,13 +102,14 @@ const wideNavigationWidth = 940;
           fontWeight: style.fontWeight,
           stable: panel.shadowRoot.getElementById('header-version') === label,
         };
-      }, {integrationVersion, uiVersion});
+      }, {integrationVersion, uiVersion, wide});
       assert.equal(versionLabel.text, versionLabel.expected);
       assert.equal(versionLabel.fallback, versionLabel.expectedFallback);
+      assert.equal(versionLabel.settingsVersion, integrationVersion);
       assert.equal(
         versionLabel.clipped,
         false,
-        `Both versions must fit at ${width}px: ${versionLabel.textWidth}px in ${versionLabel.availableWidth}px, ${versionLabel.fontSize}px ${versionLabel.fontFamily}`,
+        `Visible version must fit at ${width}px: ${versionLabel.textWidth}px in ${versionLabel.availableWidth}px, ${versionLabel.fontSize}px ${versionLabel.fontFamily}`,
       );
       const expectedFontSize = wide ? 11 : Math.max(11, Math.min(14, 11 + (panelWidth - 320) * 3 / 110));
       assert.ok(Math.abs(versionLabel.fontSize - expectedFontSize) < 0.02);
@@ -146,8 +152,8 @@ const wideNavigationWidth = 940;
           throw new Error('Drinking-water pressure was not rendered');
         }
         if (!heatingCard.classList.contains('green') || !heatingCard.textContent.includes('Основной · 44 °C')
-            || flame.getAttribute('icon') !== 'mdi:fire' || getComputedStyle(flame).color !== 'rgb(229, 57, 53)') {
-          throw new Error('Normal active heating needs a green card and red flame');
+            || flame.getAttribute('icon') !== 'mdi:fire' || getComputedStyle(flame).color !== 'rgb(167, 75, 11)') {
+          throw new Error('Normal active heating needs a green card and orange flame');
         }
         if (detail.getBoundingClientRect().bottom > windowCard.getBoundingClientRect().bottom + 1) {
           throw new Error('Availability caption falls outside the window card');
@@ -200,7 +206,7 @@ const wideNavigationWidth = 940;
       assert.equal(navigation.navCount, 1);
       assert.equal(navigation.inHeader, wide, `Navigation placement at host width ${panelWidth}px`);
       assert.deepEqual(navigation.labels, tabs.map(tab => tab.label));
-      assert.deepEqual(navigation.active, ['Дом']);
+      assert.deepEqual(navigation.active, ['Обзор']);
       assert.deepEqual(navigation.clipped, [], `Tab labels clipped at host width ${panelWidth}px`);
       assert.notEqual(navigation.colors[0], navigation.colors[1], 'The current destination has a distinct fill');
       for (const box of navigation.boxes) {
@@ -214,6 +220,34 @@ const wideNavigationWidth = 940;
         assert.equal(before.footer.height, 0);
       } else {
         assert.equal(before.footer.height, 64);
+      }
+      if (width === 430 || (width === 1440 && sidebar === 56)) {
+        const panel = page.locator('nikas-house-panel');
+        const activate = async (label, route) => {
+          const button = panel.getByRole('button', {name: label, exact: true});
+          await button.click();
+          assert.equal(new URL(page.url()).pathname, `/dashboard-house-v13/${route}`);
+          assert.equal(await button.getAttribute('aria-current'), 'page');
+          return panel.locator(`[data-section="${route}"]`);
+        };
+        const telemetry = await activate('Телеметрия', 'telemetry');
+        assert.equal(await telemetry.isVisible(), true);
+        assert.equal(await telemetry.locator('[data-reading="water"]').textContent(), '2.9 бар');
+        assert.equal(await telemetry.getByRole('link', {name: 'Инфраструктура'}).getAttribute('href'), '/dashboard-infrastructure/overview');
+        assert.equal(await telemetry.getByRole('link', {name: 'Действия'}).getAttribute('href'), '/dashboard-actions/home');
+        const statistics = await activate('Статистика', 'statistics');
+        assert.equal(await statistics.isVisible(), true);
+        assert.equal(await statistics.getByRole('link', {name: 'История Home Assistant'}).getAttribute('href'), '/history');
+        const settings = await activate('Настройки', 'settings');
+        assert.equal(await settings.isVisible(), true);
+        await panel.evaluate(element => element._setTransform(1.25, 0, 0));
+        await settings.getByRole('button', {name: 'Сбросить масштаб'}).click();
+        assert.equal(await panel.evaluate(element => element._state.scale), 1);
+        await page.goBack();
+        assert.equal(await statistics.isVisible(), true);
+        assert.equal(await panel.getByRole('button', {name: 'Статистика'}).getAttribute('aria-current'), 'page');
+        await activate('Обзор', 'home');
+        assert.equal(await panel.locator('nikas-house-main-hero').isVisible(), true);
       }
       if (width === 320) {
         const scenarios = await page.evaluate(() => {
@@ -241,16 +275,76 @@ const wideNavigationWidth = 940;
             observed('2.1x', 'off', 'off', ok, ok),
           ];
         });
-        const red = 'rgb(229, 57, 53)';
+        const orange = 'rgb(167, 75, 11)';
         const grey = 'rgb(98, 97, 95)';
         assert.deepEqual(scenarios, [
           ['green', 'false', 'Ожидание', grey, 'Котлы в ожидании'],
-          ['orange', 'true', 'Давление 1,59 бар', red, 'Котёл активен'],
+          ['orange', 'true', 'Давление 1,59 бар', orange, 'Котёл активен'],
           ['red', 'false', 'Ошибка резервного', grey, 'Котлы в ожидании'],
-          ['red', 'true', 'Ошибка основного', red, 'Котёл активен'],
+          ['red', 'true', 'Ошибка основного', orange, 'Котёл активен'],
           ['grey', 'false', 'Нет данных', grey, 'Активность котлов неизвестна'],
           ['grey', 'false', 'Нет данных', grey, 'Котлы в ожидании'],
         ]);
+      }
+      if (width === 430) {
+        const states = await page.evaluate(() => {
+          const panel = window.testPanel;
+          const hero = panel.shadowRoot.querySelector('nikas-house-main-hero');
+          const root = hero.shadowRoot;
+          const config = panel.panel.config;
+          panel.panel = {config: {...config, hero: {...config.hero, entities: {
+            ...config.hero.entities,
+            weather: 'weather.test',
+            safety: ['binary_sensor.perimeter'],
+            cameras: ['camera.entrance', 'camera.garage'],
+            access: {sectional: 'binary_sensor.gate', entrance: 'binary_sensor.door'},
+          }}}};
+          const responsiveCards = () => Object.fromEntries([
+            ['.window-callout', 'windows'], ['.gate-callout', 'gate'], ['.door-callout', 'door'],
+            ['.info-card:nth-child(2)', 'perimeter'], ['.info-card:last-child', 'cameras'],
+          ].map(([selector, key]) => {
+            const card = root.querySelector(selector);
+            return [key, [getComputedStyle(card).backgroundColor, card.querySelector('span').textContent.trim().replace(/\s+/gu, ' ')]];
+          }));
+          const setStates = (windowState, gateState, doorState, alarmState, cameraState) => {
+            panel.hass = {...panel.hass, states: {...panel.hass.states,
+              'weather.test': {state: 'snowy', attributes: {temperature: -5.2, temperature_unit: '°C'}},
+              'binary_sensor.front_window': {state: windowState},
+              'binary_sensor.rear_window': {state: 'off'},
+              'binary_sensor.gate': {state: gateState},
+              'binary_sensor.door': {state: doorState},
+              'binary_sensor.perimeter': {state: alarmState},
+              'camera.entrance': {state: cameraState},
+              'camera.garage': {state: 'idle'},
+            }};
+          };
+          setStates('off', 'off', 'off', 'off', 'idle');
+          const normal = responsiveCards();
+          const gate = root.querySelector('.gate-callout');
+          const passive = [...root.querySelectorAll('.weather-card,.info-card.blue')].map(card => getComputedStyle(card).backgroundColor);
+          setStates('on', 'on', 'on', 'on', 'unavailable');
+          const active = responsiveCards();
+          setStates('unavailable', 'unavailable', 'unknown', 'unknown', 'unavailable');
+          const missing = responsiveCards();
+          return {normal, active, missing, passive, stable: gate === root.querySelector('.gate-callout')};
+        });
+        const green = 'rgb(228, 242, 230)';
+        const yellow = 'rgb(255, 241, 198)';
+        const pink = 'rgb(252, 230, 237)';
+        assert.deepEqual(states.passive, Array(2).fill('rgb(231, 243, 253)'));
+        assert.deepEqual(Object.values(states.normal).map(([fill]) => fill), Array(5).fill(green));
+        assert.deepEqual(states.normal.windows, [green, 'Все закрыты']);
+        assert.deepEqual(states.normal.gate, [green, 'Закрыты']);
+        assert.deepEqual(states.normal.door, [green, 'Закрыта']);
+        assert.deepEqual(states.active.windows, [yellow, '1 открыто']);
+        assert.deepEqual(states.active.gate, [yellow, 'Открыты']);
+        assert.deepEqual(states.active.door, [yellow, 'Открыта']);
+        assert.deepEqual(Object.values(states.active).slice(3).map(([fill]) => fill), [pink, pink]);
+        assert.deepEqual(Object.values(states.missing).map(([fill]) => fill), Array(5).fill(pink));
+        assert.match(states.missing.windows[1], /1 без данных/u);
+        assert.deepEqual(states.missing.gate, [pink, 'Нет данных']);
+        assert.deepEqual(states.missing.door, [pink, 'Нет данных']);
+        assert.equal(states.stable, true, 'An access sensor update replaced its callout');
       }
       const after = await page.evaluate(() => {
         const panel = window.testPanel;
@@ -265,7 +359,7 @@ const wideNavigationWidth = 940;
         return {
           same:scene === window.testScene && scene.querySelector('.status-card') === window.testWindowCard,
           height:scene.getBoundingClientRect().height,
-          recovered:window.testWindowCard.classList.contains('green') && !window.testWindowCard.querySelector('em').textContent.trim(),
+          recovered:window.testWindowCard.classList.contains('green') && window.testWindowCard.querySelector('em').textContent === 'открыто',
           waterMissing:window.testWaterCard.classList.contains('grey') && window.testWaterCard.textContent.includes('Нет данных'),
         };
       });
