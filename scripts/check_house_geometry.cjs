@@ -123,6 +123,49 @@ const wideNavigationWidth = 940;
       assert.ok(Math.abs(versionLabel.fontSize - expectedFontSize) < 0.02);
       assert.equal(versionLabel.fontWeight, '500');
       assert.equal(versionLabel.stable, true, 'Version updates must preserve the title node');
+      const actions = await page.evaluate(() => {
+        const root = window.testPanel.shadowRoot;
+        const frame = root.querySelector('.header-frame');
+        const menu = root.getElementById('menu');
+        const heading = root.getElementById('heading');
+        const refresh = root.getElementById('refresh');
+        const bounds = element => element.getBoundingClientRect().toJSON();
+        const padding = getComputedStyle(frame);
+        const resting = bounds(refresh);
+        const refreshStates = ['busy', 'success', 'error'].map(state => {
+          refresh.className = `rail ${state}`;
+          refresh.disabled = state === 'busy';
+          return bounds(refresh);
+        });
+        refresh.className = 'rail';
+        refresh.disabled = false;
+        return {
+          frame: bounds(frame), menu: bounds(menu), heading: bounds(heading), refresh: resting,
+          paddingLeft: parseFloat(padding.paddingLeft), paddingRight: parseFloat(padding.paddingRight),
+          refreshStates,
+        };
+      });
+      const near = (a, b) => Math.abs(a - b) <= 1;
+      const {frame, menu, heading, refresh, paddingLeft, paddingRight, refreshStates} = actions;
+      for (const action of [menu, refresh]) {
+        assert.ok(near(action.width, 44) && near(action.height, 44), 'Header action must be 44 × 44 CSS px');
+        assert.ok(near(action.top + action.height / 2, heading.top + heading.height / 2),
+          'Header actions and title must share one vertical center');
+      }
+      assert.ok(near(refresh.right, frame.right - paddingRight), 'Refresh must align to the right frame inset');
+      if (wide) {
+        assert.ok(near(refresh.left - menu.right, 12), 'Desktop header actions must keep their 12px gap');
+      } else {
+        assert.ok(near(menu.left, frame.left + paddingLeft), 'Menu must align to the left frame inset');
+        const leftGap = heading.left - menu.right;
+        const rightGap = refresh.left - heading.right;
+        assert.ok(leftGap >= 4 && rightGap >= 4 && near(leftGap, rightGap),
+          `Compact title gaps must match at ${panelWidth}px: ${leftGap}/${rightGap}px`);
+      }
+      for (const state of refreshStates) {
+        assert.ok(['left', 'top', 'width', 'height'].every(key => near(state[key], refresh[key])),
+          'Refresh must not move during loading or result feedback');
+      }
       const before = await page.evaluate(() => {
         const root = window.testPanel.shadowRoot;
         const hero = root.querySelector('nikas-house-main-hero');

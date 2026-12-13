@@ -670,7 +670,7 @@ if (!window.customCards.some((card) => card.type === ELEMENT_NAME)) {
 
 (() => {
   const ELEMENT_NAME = "nikas-house-panel";
-  const UI_VERSION = "1.0.3-beta012";
+  const UI_VERSION = "1.0.3-beta013";
   if (customElements.get(ELEMENT_NAME)) return;
 
   const MIN_SCALE = 0.75;
@@ -904,7 +904,8 @@ if (!window.customCards.some((card) => card.type === ELEMENT_NAME)) {
           .header{z-index:20;min-inline-size:0;padding-top:env(safe-area-inset-top,0px);background:var(--house-background);border-bottom:1px solid var(--house-divider)}
           .header-frame{height:100%;min-inline-size:0;margin-inline:auto;padding-inline:calc(12px + env(safe-area-inset-left,0px)) calc(12px + env(safe-area-inset-right,0px));display:grid;grid-template-columns:52px minmax(0,1fr) 52px;align-items:center}
           .rail{width:44px;height:44px;border:1px solid var(--house-divider);border-radius:8px;display:grid;place-items:center;padding:0;background:var(--house-card);color:var(--house-text);box-shadow:0 6px 16px #26201b0a;cursor:pointer;-webkit-tap-highlight-color:transparent}
-          #refresh{background:#ffffff;color:#000000}
+          #menu{justify-self:start}
+          #refresh{justify-self:end;background:#ffffff;color:#000000}
           :host([dark]) #refresh{background:color-mix(in srgb,var(--card-background-color,#1c1c1c) 8%,#1c1c1c)}
           :host([dark]) #refresh:not(.success):not(.error){color:#ffffff}
           #refresh.success{color:#43a047}#refresh.error{color:#e53935}#refresh:disabled{opacity:.72;cursor:wait}
