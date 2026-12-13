@@ -12,6 +12,11 @@
 - Extend both snapshot schema copies with the optional parent relation. Update snapshot producers and validators together; older strict validators do not accept this new optional field.
 - Add regression coverage for child topology, inherited and overridden areas, missing parents, deterministic snapshots, and legacy HA registries.
 
+## 0.1.5-beta013 · UI 1.0.3-beta012
+
+- Обзор на ПК размещает фото дома целиком в средней колонке. Счётчики, погода и дата вынесены влево, защита, камеры и инфраструктура — вправо.
+- Таблички окон, ворот и входной двери привязаны к координатам фотографии. Компоновка учитывает доступную ширину панели и высоту окна.
+
 ## 0.1.5-beta012 · UI 1.0.3-beta011
 
 - Значок пламени в «Доме» появляется при подтверждённой модуляции eBUS основного котла выше 0%. Значок молнии соответствует замкнутому реле №8 резервного электрокотла.
