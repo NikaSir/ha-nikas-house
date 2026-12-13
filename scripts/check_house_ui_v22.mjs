@@ -241,7 +241,6 @@ assert.equal(disconnectedPanel.shadowRoot.status.textContent, "");
 
 assert.ok(scheduledDelays.includes(900), "minimum busy interval must be tested");
 assert.ok(scheduledDelays.includes(1400), "result presentation interval must be tested");
-assert.ok(source.includes("--mdc-icon-size:26px"));
 assert.ok(source.includes("grid-template-rows:calc(60px + env(safe-area-inset-top,0px))"));
 assert.ok(source.includes("calc(64px + env(safe-area-inset-bottom,0px))"));
 assert.ok(source.includes('addEventListener("touchmove", move, { passive: false, capture: true })'));

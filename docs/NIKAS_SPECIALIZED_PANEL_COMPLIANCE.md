@@ -5,17 +5,19 @@ Scope: the autonomous main House panel at the dedicated parallel route
 
 | Requirement | Status |
 |---|---|
-| NikaS UI Standard v2.2 / Navigation v1.3 document parity | PASS — pinned to `f2c934ab7279` |
-| Complete UI and integration version line and current Header styling | Browser regression on the production bundle. Installed Home Assistant and phone acceptance remain GAP |
+| NikaS UI Standard v2.2 / Navigation v1.3 document parity | PASS — shared documents pinned to `f2c934ab7279` |
+| Approved ZONT appearance for the House base panel | The local `base_presentation` profile records the warm surfaces, 8 px controls, 20 px tab icons and selected-tab accent |
+| Complete UI and integration versions | Production-bundle browser regression. Installed Home Assistant and phone acceptance remain GAP |
 | One integration-owned route | PASS |
 | Existing YAML routes preserved | PASS |
-| Header and Bottom Tab Bar outside the work canvas | PASS |
+| Header and active navigation outside the work canvas | Production-bundle browser regression for both navigation layouts |
 | One work canvas | PASS |
 | Explicit Home Assistant navigation; no browser-history Back | PASS |
 | Unknown and unavailable remain explicit | PASS |
 | Missing/private inventory preserves route with fail-closed content | PASS — unit/static evidence; live HA retry acceptance remains GAP |
 | Refresh is read-only, single-flight and does not reload the page | PASS — production regression; browser animation remains GAP |
-| Host-bound 60/64 px shell, 26 px Bottom Tab Bar icons and boundary guard | PASS — static/production checks; viewport matrix remains GAP |
+| Host-bound 60 px header, 64 px compact navigation and boundary guard | Production-bundle checks. Native viewport matrix remains GAP |
+| Four equally sized, fully labeled global tabs | 44 px in the header at host widths of 940 px or more, 52 px in the bottom bar below 940 px. Production-bundle browser regression covers resizing, focus and routes |
 | No connection plaque on `Дом сейчас` | PASS |
 | Autonomous packaged frontend bundle | PASS |
 | No Infrastructure, Actions, Rooms or generated-panel runtime | PASS |

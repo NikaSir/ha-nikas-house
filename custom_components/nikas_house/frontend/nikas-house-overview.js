@@ -1,8 +1,8 @@
-import "/nikas_house/frontend/nikas-house-hero.js?build=v1_0_3_beta007_b001";
+import "/nikas_house/frontend/nikas-house-hero.js?build=v1_0_3_beta009_b001";
 
 (() => {
   const ELEMENT_NAME = "nikas-house-panel";
-  const UI_VERSION = "1.0.3-beta008";
+  const UI_VERSION = "1.0.3-beta009";
   if (customElements.get(ELEMENT_NAME)) return;
 
   const MIN_SCALE = 0.75;
@@ -14,6 +14,7 @@ import "/nikas_house/frontend/nikas-house-hero.js?build=v1_0_3_beta007_b001";
   const BOUNDARY_THRESHOLD = 4;
   const REFRESH_MINIMUM_MS = 900;
   const REFRESH_RESULT_MS = 1400;
+  const WIDE_NAVIGATION_MIN_WIDTH = 940;
 
   function shouldBlockBoundaryMove({ deltaX, deltaY, inViewport, scrollTop, scrollHeight, clientHeight }) {
     if (!Number.isFinite(deltaY) || Math.abs(deltaY) <= Math.abs(Number(deltaX) || 0)) return false;
@@ -150,6 +151,7 @@ import "/nikas_house/frontend/nikas-house-hero.js?build=v1_0_3_beta007_b001";
       if (!this._removeBoundaryGuard) {
         this._removeBoundaryGuard = createScrollBoundaryGuard(this, this._viewport());
       }
+      this._syncNavigationLayout();
       this._observeGeometry();
       this._renderPanelConfig();
       this._applyTransform();
@@ -195,56 +197,94 @@ import "/nikas_house/frontend/nikas-house-hero.js?build=v1_0_3_beta007_b001";
     _renderShell() {
       this.shadowRoot.innerHTML = `
         <style>
-          :host{display:block;position:relative;inline-size:100%;block-size:100%;min-inline-size:0;min-block-size:0;overflow:hidden;overscroll-behavior:none;background:var(--primary-background-color,#f4f6f8);color:var(--primary-text-color,#111827);font-family:var(--paper-font-body1_-_font-family,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif)}
+          :host{
+            --house-background:#f5f5f5;--house-card:#fbfbfb;--house-divider:#d9d8d6;
+            --house-text:#161616;--house-muted:#575757;--house-title:#f4f1ee;--house-title-edge:#d8d3cd;
+            --house-accent:#f5c443;
+            display:block;position:relative;inline-size:100%;block-size:100%;min-inline-size:0;min-block-size:0;overflow:hidden;overscroll-behavior:none;
+            background:var(--house-background);color:var(--house-text);font-family:var(--paper-font-body1_-_font-family,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif)
+          }
+          :host([dark]){
+            --house-background:var(--primary-background-color,#171717);--house-card:var(--card-background-color,#242424);
+            --house-divider:var(--divider-color,#454340);--house-text:var(--primary-text-color,#f4f4f4);
+            --house-muted:var(--secondary-text-color,#bdbab7);--house-title:color-mix(in srgb,#8a7969 14%,var(--house-card));
+            --house-title-edge:var(--house-divider)
+          }
           *{box-sizing:border-box}
-          .app{position:absolute;inset:0;inline-size:100%;block-size:100%;min-inline-size:0;min-block-size:0;display:grid;grid-template-rows:calc(60px + env(safe-area-inset-top,0px)) minmax(0,1fr) calc(64px + env(safe-area-inset-bottom,0px));overflow:hidden;overscroll-behavior:none;container:nikas-panel / inline-size;background:var(--primary-background-color,#f4f6f8)}
-          .header{z-index:20;min-inline-size:0;padding:env(safe-area-inset-top,0px) calc(12px + env(safe-area-inset-right,0px)) 0 calc(12px + env(safe-area-inset-left,0px));display:grid;grid-template-columns:52px minmax(0,1fr) 52px;align-items:center;background:color-mix(in srgb,var(--primary-background-color,#f4f6f8) 97%,transparent);border-bottom:1px solid color-mix(in srgb,var(--divider-color,#dfe3e8) 70%,transparent);backdrop-filter:blur(18px) saturate(130%);-webkit-backdrop-filter:blur(18px) saturate(130%)}
-          .rail{width:44px;height:44px;border:1px solid color-mix(in srgb,var(--divider-color,#dfe3e8) 72%,transparent);border-radius:16px;display:grid;place-items:center;padding:0;background:var(--card-background-color,var(--ha-card-background,#fff));color:var(--primary-text-color,#111827);box-shadow:0 7px 20px rgba(23,45,76,.08);cursor:pointer;-webkit-tap-highlight-color:transparent}
+          .app{position:absolute;inset:0;inline-size:100%;block-size:100%;min-inline-size:0;min-block-size:0;display:grid;grid-template-rows:calc(60px + env(safe-area-inset-top,0px)) minmax(0,1fr) calc(64px + env(safe-area-inset-bottom,0px));overflow:hidden;overscroll-behavior:none;container:nikas-panel / inline-size;background:var(--house-background)}
+          .header{z-index:20;min-inline-size:0;padding-top:env(safe-area-inset-top,0px);background:var(--house-background);border-bottom:1px solid var(--house-divider)}
+          .header-frame{height:100%;min-inline-size:0;margin-inline:auto;padding-inline:calc(12px + env(safe-area-inset-left,0px)) calc(12px + env(safe-area-inset-right,0px));display:grid;grid-template-columns:52px minmax(0,1fr) 52px;align-items:center}
+          .rail{width:44px;height:44px;border:1px solid var(--house-divider);border-radius:8px;display:grid;place-items:center;padding:0;background:var(--house-card);color:var(--house-text);box-shadow:0 6px 16px #26201b0a;cursor:pointer;-webkit-tap-highlight-color:transparent}
           #refresh{background:#ffffff;color:#000000}
           :host([dark]) #refresh{background:color-mix(in srgb,var(--card-background-color,#1c1c1c) 8%,#1c1c1c)}
           :host([dark]) #refresh:not(.success):not(.error){color:#ffffff}
           #refresh.success{color:#43a047}#refresh.error{color:#e53935}#refresh:disabled{opacity:.72;cursor:wait}
           #refresh.busy ha-icon{animation:nikas-house-refresh-spin .9s linear infinite}
           @keyframes nikas-house-refresh-spin{to{transform:rotate(360deg)}}
-          .rail:focus-visible,.tab:focus-visible{outline:2px solid var(--primary-color,#03a9f4);outline-offset:1px}
-          .rail ha-icon{--mdc-icon-size:25px;width:25px;height:25px}
-          .heading{font:inherit;cursor:pointer;justify-self:center;width:min(360px,100%);height:52px;min-width:0;padding:5px 14px;border:1px solid color-mix(in srgb,var(--primary-color,#03a9f4) 12%,var(--divider-color,#dfe3e8));border-radius:16px;background:color-mix(in srgb,var(--primary-color,#03a9f4) 3%,var(--card-background-color,#fff));box-shadow:0 5px 16px rgba(23,45,76,.06);color:inherit;display:grid;grid-template-columns:minmax(0,1fr);align-content:center;text-align:center;line-height:1.08}
-          .heading strong{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:22px;font-weight:700}
-          .heading:focus-visible{outline:2px solid var(--primary-color,#03a9f4);outline-offset:2px}
-          .heading:active{background:color-mix(in srgb,var(--primary-color,#03a9f4) 13%,var(--card-background-color,#fff));border-color:color-mix(in srgb,var(--primary-color,#03a9f4) 42%,var(--divider-color,#dfe3e8));box-shadow:0 2px 7px rgba(23,45,76,.05)}
-          .heading span{display:block;white-space:nowrap;margin-top:3px;font-size:clamp(11px,calc(2.27px + 2.73cqw),14px);font-weight:500;line-height:1.2;color:var(--secondary-text-color,#6b7280)}
-          .canvas-viewport{position:relative;min-width:0;min-height:0;overflow-x:hidden;overflow-y:auto;overscroll-behavior-x:none;overscroll-behavior-y:none;touch-action:pan-y;background:var(--primary-background-color,#f4f6f8)}
+          .rail:focus-visible,.heading:focus-visible,.tab:focus-visible{outline:2px solid var(--primary-color,#3278bf);outline-offset:1px}
+          .tab:focus-visible{outline-offset:-3px}
+          .rail ha-icon{--mdc-icon-size:22px;width:22px;height:22px}
+          .heading{font:inherit;cursor:pointer;justify-self:center;width:min(360px,100%);height:52px;min-width:0;padding:5px 14px;border:1px solid var(--house-title-edge);border-radius:16px;background:var(--house-title);box-shadow:0 4px 12px #29211b08;color:inherit;display:grid;grid-template-columns:minmax(0,1fr);align-content:center;text-align:center;line-height:1.08}
+          .heading-title{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:22px;font-weight:700}
+          .heading:active{background:color-mix(in srgb,var(--house-accent) 15%,var(--house-title))}
+          #header-version{display:block;white-space:nowrap;margin-top:3px;font-size:clamp(11px,calc(2.27px + 2.73cqw),14px);font-weight:500;line-height:1.2;color:var(--house-muted)}
+          .brand-icon,.brand-name,.heading-separator{display:none}
+          .canvas-viewport{position:relative;min-width:0;min-height:0;overflow-x:hidden;overflow-y:auto;overscroll-behavior-x:none;overscroll-behavior-y:none;touch-action:pan-y;background:var(--house-background)}
           .canvas-viewport.zoomed{overflow:hidden;overscroll-behavior:none;touch-action:none;user-select:none;-webkit-user-select:none}
           .work-canvas{position:absolute;inset:0;width:100%;min-width:0;min-height:0;transform-origin:0 0;transform:translate3d(0px,0px,0) scale(1);will-change:transform;contain:layout style;visibility:visible}
           .work-content{position:relative;width:100%;height:100%;max-width:1280px;min-height:100%;margin:0 auto}
           .work-canvas.ready{visibility:visible}
           nikas-house-main-hero{position:absolute;inset:12px 12px 20px;display:block;width:auto;height:auto;min-height:0}
-          .bottom{z-index:20;padding:6px calc(6px + env(safe-area-inset-right,0px)) calc(6px + env(safe-area-inset-bottom,0px)) calc(6px + env(safe-area-inset-left,0px));background:var(--card-background-color,var(--ha-card-background,#fff));border-top:1px solid var(--divider-color,rgba(0,0,0,.12));box-shadow:0 -5px 22px rgba(23,45,76,.08)}
-          nav{width:min(100%,720px);margin:0 auto;display:grid;grid-template-columns:repeat(var(--house-tab-count,3),minmax(0,1fr));gap:4px}
-          .tab{appearance:none;border:0;background:transparent;color:var(--secondary-text-color,#5f6368);min-width:0;height:52px;padding:2px 3px 6px;border-radius:16px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font:inherit;font-weight:700;line-height:1;cursor:pointer;-webkit-tap-highlight-color:transparent}
-          .tab ha-icon{--mdc-icon-size:26px;width:26px;height:26px;flex:0 0 26px}.tab span{display:block;width:100%;flex:0 0 14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:center;font-size:12px;line-height:14px;font-weight:700}
-          .tab.active{color:var(--primary-color,#03a9f4);background:color-mix(in srgb,var(--primary-color,#03a9f4) 11%,transparent);cursor:default}
+          .bottom{z-index:20;padding:6px calc(6px + env(safe-area-inset-right,0px)) calc(6px + env(safe-area-inset-bottom,0px)) calc(6px + env(safe-area-inset-left,0px));background:var(--house-card);border-top:1px solid var(--house-divider)}
+          .primary-nav{width:min(100%,720px);margin:0 auto;display:grid;grid-template-columns:repeat(var(--house-tab-count,4),minmax(0,1fr));gap:2px}
+          .tab{appearance:none;border:1px solid var(--house-divider);background:var(--house-card);color:var(--house-text);min-width:0;height:52px;padding:2px 3px 4px;border-radius:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font:inherit;line-height:1;cursor:pointer;-webkit-tap-highlight-color:transparent}
+          .tab ha-icon{--mdc-icon-size:20px;width:20px;height:20px;flex:0 0 20px}
+          .tab span{display:block;width:100%;flex:0 0 14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:center;font-size:12px;line-height:14px;font-weight:600}
+          .tab.active{background:color-mix(in srgb,var(--house-accent) 24%,var(--house-card));border-color:currentColor;cursor:default}
+          .app.wide-navigation{grid-template-rows:calc(60px + env(safe-area-inset-top,0px)) minmax(0,1fr) 0}
+          .wide-navigation .header{background:var(--house-card)}
+          .wide-navigation .header-frame{max-width:1280px;padding-inline:var(--frame-padding,12px);grid-template-columns:max-content minmax(0,1fr) 44px 44px;gap:12px}
+          .wide-navigation .heading{justify-self:start;width:auto;padding:0 3px;grid-template-columns:36px minmax(0,1fr);column-gap:9px;text-align:start;border-color:transparent;border-radius:8px;background:transparent;box-shadow:none}
+          .wide-navigation .heading:active{background:color-mix(in srgb,var(--house-accent) 15%,var(--house-card))}
+          .wide-navigation .brand-icon{grid-row:1/3;display:grid;place-items:center;align-self:center;--mdc-icon-size:25px;width:36px;height:36px;border-radius:8px;background:#30353b;color:#fff}
+          .wide-navigation .brand-name{display:block;font-size:clamp(16px,1.8cqi,23px);font-weight:750;line-height:1.13;white-space:nowrap}
+          .wide-navigation .heading-caption{display:flex;align-items:baseline;gap:4px;color:var(--house-muted)}
+          .wide-navigation :is(.heading-title,#header-version,.heading-separator){display:block;font-size:11px;font-weight:500;line-height:1.2}
+          .wide-navigation #header-version{margin-top:0}
+          .wide-navigation .bottom{visibility:hidden;padding:0;border:0}
+          .wide-navigation .primary-nav{align-self:stretch;align-items:center;width:100%;padding-inline-start:10px;border-inline-start:1px solid var(--house-divider)}
+          .wide-navigation .tab{height:44px;flex-direction:row;gap:6px;padding:3px 4px}
+          .wide-navigation .tab span{width:auto;flex:0 1 auto;font-size:clamp(12px,1.3cqi,13px);line-height:16px}
+          @media(hover:hover){.tab:not(.active):hover{background:color-mix(in srgb,var(--house-accent) 10%,var(--house-card))}}
           .scale-status{position:absolute;z-index:40;left:50%;bottom:calc(82px + env(safe-area-inset-bottom,0px));transform:translate(-50%,10px);opacity:0;pointer-events:none;padding:9px 14px;border-radius:999px;background:rgba(20,27,34,.88);color:#fff;font-size:13px;font-weight:720;white-space:nowrap;transition:opacity .14s ease,transform .14s ease}
           .scale-status.visible{opacity:1;transform:translate(-50%,0)}
           .refresh-status{position:absolute;z-index:40;right:calc(12px + env(safe-area-inset-right,0px));top:calc(66px + env(safe-area-inset-top,0px));transform:translateY(-8px);opacity:0;pointer-events:none;padding:8px 12px;border-radius:14px;background:rgba(20,27,34,.9);color:#fff;font-size:13px;font-weight:700;white-space:nowrap;transition:opacity .14s ease,transform .14s ease}
           .refresh-status.visible{opacity:1;transform:translateY(0)}
-          @container nikas-panel (min-width:600px){nikas-house-main-hero{inset-inline:16px}}
-          @container nikas-panel (min-width:1024px){nikas-house-main-hero{inset-inline:24px}}
-          @container nikas-panel (max-width:399px){.heading span{letter-spacing:-.025em}}
-          @container nikas-panel (max-width:359px){.header{grid-template-columns:48px minmax(0,1fr) 48px}.heading{width:100%;padding-inline:8px}.heading strong{font-size:20px}.tab{padding-left:2px;padding-right:2px}}
+          .wide-navigation .refresh-status{right:max(var(--frame-padding,12px),calc((100% - 1280px) / 2 + var(--frame-padding,12px)))}
+          @container nikas-panel (min-width:600px){.header-frame,nikas-house-main-hero,.refresh-status{--frame-padding:16px}nikas-house-main-hero{inset-inline:var(--frame-padding)}}
+          @container nikas-panel (min-width:1024px){.header-frame,nikas-house-main-hero,.refresh-status{--frame-padding:24px}}
+          @container nikas-panel (max-width:1023px){.wide-navigation .tab{gap:4px;padding-inline:2px}.wide-navigation .tab span{font-size:12px;font-weight:500}}
+          @container nikas-panel (max-width:399px){#header-version{letter-spacing:-.025em}.tab{padding-inline:0}.tab span{font-weight:500;letter-spacing:-.015em}}
+          @container nikas-panel (max-width:359px){.header-frame{grid-template-columns:48px minmax(0,1fr) 48px}.heading{width:100%;padding-inline:8px}.heading-title{font-size:20px}}
           @media(max-height:570px){.work-canvas{min-height:582px}}
           @media(prefers-reduced-motion:reduce){.scale-status{transition:none}#refresh.busy ha-icon{animation:none;opacity:.58}}
         </style>
         <div class="app">
           <header class="header">
-            <button class="rail" id="menu" type="button" aria-label="Меню Home Assistant"><ha-icon icon="mdi:menu"></ha-icon></button>
-            <button class="heading" id="heading" type="button" aria-label="Дом сейчас — перейти к обзору" aria-describedby="header-version"><strong>Дом сейчас</strong><span id="header-version">UI v${UI_VERSION} / —</span></button>
-            <button class="rail" id="refresh" type="button" aria-label="Обновить"><ha-icon icon="mdi:refresh"></ha-icon></button>
+            <div class="header-frame">
+              <button class="rail" id="menu" type="button" aria-label="Меню Home Assistant"><ha-icon icon="mdi:menu"></ha-icon></button>
+              <button class="heading" id="heading" type="button" aria-label="Дом сейчас — перейти к обзору" aria-describedby="header-version">
+                <ha-icon class="brand-icon" icon="mdi:home-outline" aria-hidden="true"></ha-icon>
+                <span class="brand-name" aria-hidden="true">Home Assistant NikaS</span>
+                <span class="heading-caption"><strong class="heading-title">Дом сейчас</strong><span class="heading-separator" aria-hidden="true">·</span><span id="header-version">UI v${UI_VERSION} / —</span></span>
+              </button>
+              <button class="rail" id="refresh" type="button" aria-label="Обновить"><ha-icon icon="mdi:refresh"></ha-icon></button>
+            </div>
           </header>
           <main class="canvas-viewport" aria-label="Рабочая область панели Дом">
             <div class="work-canvas"><div class="work-content"><nikas-house-main-hero></nikas-house-main-hero></div></div>
           </main>
-          <div class="bottom"><nav aria-label="Основная навигация"></nav></div>
+          <div class="bottom"><nav class="primary-nav" aria-label="Основная навигация"></nav></div>
           <div class="scale-status" role="status" aria-live="polite">Масштаб 100%</div>
           <div class="refresh-status" role="status" aria-live="polite"></div>
         </div>`;
@@ -316,7 +356,7 @@ import "/nikas_house/frontend/nikas-house-hero.js?build=v1_0_3_beta007_b001";
 
     _renderPanelConfig() {
       const config = this._config();
-      const title = this.shadowRoot?.querySelector(".heading strong");
+      const title = this.shadowRoot?.querySelector(".heading-title");
       if (title && config.title) title.textContent = config.title;
       const versionLabel = this.shadowRoot?.getElementById("header-version");
       const integrationVersion = config.integration_version || "—";
@@ -349,6 +389,7 @@ import "/nikas_house/frontend/nikas-house-hero.js?build=v1_0_3_beta007_b001";
 
         const icon = document.createElement("ha-icon");
         icon.setAttribute("icon", tab.icon || "mdi:view-dashboard-outline");
+        icon.setAttribute("aria-hidden", "true");
         const label = document.createElement("span");
         label.textContent = tab.label || tab.title || tab.id;
         button.append(icon, label);
@@ -360,6 +401,26 @@ import "/nikas_house/frontend/nikas-house-hero.js?build=v1_0_3_beta007_b001";
         };
         nav.appendChild(button);
       }
+    }
+
+    _syncNavigationLayout() {
+      const root = this.shadowRoot;
+      const app = root.querySelector(".app");
+      const nav = root.querySelector(".primary-nav");
+      const wide = app.clientWidth >= WIDE_NAVIGATION_MIN_WIDTH;
+      const destination = root.querySelector(wide ? ".header-frame" : ".bottom");
+      if (nav.parentElement === destination) return;
+      const menu = root.getElementById("menu");
+      const focused = root.activeElement;
+      app.classList.toggle("wide-navigation", wide);
+      if (wide) {
+        destination.insertBefore(menu, root.getElementById("refresh"));
+        destination.insertBefore(nav, menu);
+      } else {
+        destination.append(nav);
+        menu.parentElement.insertBefore(menu, root.getElementById("heading"));
+      }
+      if (focused && root.activeElement !== focused) focused.focus({ preventScroll: true });
     }
 
     _storageKey() {
@@ -448,6 +509,7 @@ import "/nikas_house/frontend/nikas-house-hero.js?build=v1_0_3_beta007_b001";
       const schedule = window.requestAnimationFrame || ((callback) => window.setTimeout(callback, 0));
       this._frame = schedule(() => {
         this._frame = null;
+        this._syncNavigationLayout();
         const current = this._state;
         this._state = this._clampedState(current.scale, current.x, current.y);
         this._applyTransform();

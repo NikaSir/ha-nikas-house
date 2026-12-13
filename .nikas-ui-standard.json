@@ -27,6 +27,20 @@
       "desktop": "1440x900"
     }
   },
+  "base_presentation": {
+    "visual_reference": "NikaSir/ha-zont",
+    "description_path": "docs/HOUSE_VISUAL_STATE_SCENE.md",
+    "desktop_navigation_min_host_width_px": 940,
+    "desktop_tab_height_px": 44,
+    "compact_tab_height_px": 52,
+    "tab_icon_size_px": 20,
+    "control_radius_px": 8,
+    "light_background": "#f5f5f5",
+    "light_card_background": "#fbfbfb",
+    "light_divider": "#d9d8d6",
+    "light_compact_title_background": "#f4f1ee",
+    "active_tab_accent": "#f5c443"
+  },
   "artifact_kind": "production",
   "runtime_files": [
     "custom_components/nikas_house/frontend/nikas-ui.js",
@@ -39,7 +53,7 @@
     "custom_components/nikas_house/frontend/nikas-house-hero.js",
     "custom_components/nikas_house/frontend/nikas-house-overview.js"
   ],
-  "ui_version": "1.0.3-beta008",
+  "ui_version": "1.0.3-beta009",
   "web_component": "nikas-house-panel",
   "bundle_contract": {
     "autonomous": true,

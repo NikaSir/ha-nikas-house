@@ -1,8 +1,12 @@
-# House Overview Specialized Panel v2
+# House overview and visual state scene
 
-> This file describes the current implementation snapshot. Compliance requirements are in `NIKAS_SPECIALIZED_PANEL_UI_STANDARD.md` v1.9.
+The base panel `Дом сейчас` uses the approved ZONT appearance from UI `1.0.3-beta009`.
+The [House compliance record](NIKAS_SPECIALIZED_PANEL_COMPLIANCE.md) identifies
+the House-specific presentation alongside NikaS UI Standard v2.2.
 
-NikaS House `0.1.0` transfers the accepted House visual state scene, titled `Дом сейчас`, into an autonomous integration-owned Home Assistant panel. The visible composition and state semantics come from `ha-contract-generated-ui` `0.38.2` at `f5bff81`.
+NikaS House `0.1.0` transferred the visual state scene and its state semantics
+from `ha-contract-generated-ui` `0.38.2` at `f5bff81` into an autonomous,
+integration-owned Home Assistant panel.
 
 ## Route and ownership
 
@@ -24,13 +28,22 @@ The deterministic House YAML and RenderTrace remain available as review evidence
 
 ## Native shell
 
-The specialized shell owns three native-scale layers:
+The base shell uses a 60 CSS px header below the effective top safe area,
+plus one fixed work viewport. The global navigation always contains `Дом`,
+`Помещения`, `Действия` and `Инфра` in equal-width columns. Its position depends
+on the Home Assistant panel host width, including changes to the HA sidebar.
 
-1. Header below the effective top safe area;
-2. one fixed work viewport;
-3. the global `Дом / Помещения / Действия / Инфра` Bottom Tab Bar above the effective bottom safe area.
+| Host width | Header and navigation |
+|---|---|
+| From 940 CSS px | Branded title with both versions, four 44 CSS px tabs, the HA menu and refresh controls. The header aligns with the centered work frame, which is at most 1280 CSS px wide. |
+| Below 940 CSS px | HA menu, centered title plaque with both versions and refresh. Four 52 CSS px tabs sit in the 64 CSS px bottom navigation above the effective bottom safe area. |
 
-The permanent left Header control is only the Home Assistant menu button `☰`. It dispatches the standard composed and bubbling `hass-toggle-menu` event. It is never Back, an integration drawer or a device command.
+The menu button dispatches the standard composed and bubbling `hass-toggle-menu`
+event. The title returns to `/home/overview`, and refresh calls `nikas_house.refresh`.
+The tabs use 20 CSS px MDI icons and 8 CSS px corner radii. The light theme
+uses the ZONT surfaces and borders, a warm `#f4f1ee` compact title plaque and a
+tint derived from `#f5c443` for the selected tab. Keyboard focus can follow the
+same tab when resizing moves the navigation.
 
 ## Hybrid native-scroll / transform canvas
 
@@ -63,7 +76,7 @@ The shell and live scene DOM are created once. Home Assistant state updates patc
 
 1. **Decorative asset** — `frontend/assets/house-hero-photo-day-v3.webp` is local, portrait-oriented and contains no entity ids or live readings.
 2. **Live scene** — `frontend/nikas-house-hero.js` renders current values and semantic state colors.
-3. **Specialized shell** — `frontend/nikas-house-overview.js` owns Header, transform canvas, gestures and Bottom Tab Bar.
+3. **Base shell** — `frontend/nikas-house-overview.js` owns the header, adaptive navigation, transform canvas and gestures.
 4. **Semantic source** — the backend resolves only verified private `SemanticInventory` roles and sends a data-only panel config.
 5. **Navigation** — all detail routes come from `PanelManifest + NavigationContract`; the frontend invents no subsystem paths.
 
@@ -79,9 +92,10 @@ The shell and live scene DOM are created once. Home Assistant state updates patc
 
 - the selected unowned House route opens after a cold app refresh without a Lovelace configuration error;
 - `☰` opens the native Home Assistant menu;
-- Header and Bottom Tab Bar remain at fixed screen coordinates and native-sized while only the work viewport scrolls;
+- the header and active navigation stay at fixed screen coordinates while only the work viewport scrolls;
+- widths directly before and after the navigation transition show both versions and all tab labels, with equal tab widths, keyboard focus and the expected 44 or 52 CSS px tab height;
 - exactly one viewport and one transform target survive repeated telemetry updates;
 - native vertical scroll at 100%, bounded enlarged pan, pinch, two-finger reset, 97–103% snap and local persistence work in the iOS Companion App;
-- all four lower utility cards remain visible and reachable;
+- all four utility cards remain reachable in the work viewport;
 - gestures do not activate detail navigation or Home Assistant interactions accidentally.
 - telemetry, clock updates and upward/downward scrolling do not flash or recreate the scene.
