@@ -46,6 +46,10 @@ uses the ZONT surfaces and borders, a warm `#f4f1ee` compact title plaque and a
 tint derived from `#f5c443` for the selected tab. Keyboard focus can follow the
 same tab when resizing moves the navigation.
 
+In the compact header, menu and refresh align to opposite edges of the
+safe-area insets. Both buttons stay 44 × 44 CSS px, vertically centered
+with the title and at equal distances from it through refresh feedback.
+
 ## Hybrid native-scroll / transform canvas
 
 The work viewport contains exactly one transform target. Its complete durable presentation state is:
