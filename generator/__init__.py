@@ -1,1 +1,0 @@
-"""NikaS House contract toolchain."""

@@ -1,0 +1,58 @@
+{
+  "schema": "nikas-branch-archive-v1",
+  "repository": "NikaSir/ha-nikas-house",
+  "created_date": "2026-12-20",
+  "group": "B",
+  "archive_branch": "archive/group-b-2026-12-20",
+  "warning": "Архив исходных Git-коммитов. Не сливать с main. Не удалять без независимого git bundle.",
+  "branches": [
+    {
+      "name": "chore/nikas-brand-refresh-20260902",
+      "sha": "dc580fbaac5c4c41f3be53095041c19742db5fd9",
+      "merged_pr": 7,
+      "squash_merge_sha": "65b12f10b61498cecb1b60645e5de17c50557898"
+    },
+    {
+      "name": "codex/hierarchical-title-navigation",
+      "sha": "ccf68c0ee49d3bdc2d694f2a782d70905ac1982f",
+      "merged_pr": 12,
+      "squash_merge_sha": "97f7d137f54c891a6acea69d84aa2da9de2ae453"
+    },
+    {
+      "name": "codex/nikas-ci-gate-v1",
+      "sha": "015150ce75db701d7a2ad80b3b8e919dbfbe6689",
+      "merged_pr": 8,
+      "squash_merge_sha": "f0aede71a1b6d2f61d8f94a1f393359cd753435f"
+    },
+    {
+      "name": "feat/autonomous-house-0.1.0",
+      "sha": "ac901eeef3b1360d7dfd61c429662268f45e6e45",
+      "merged_pr": 1,
+      "squash_merge_sha": "73af3320d137815194f09d31f524e36099ae0efc"
+    },
+    {
+      "name": "feat/unified-integration-icon-20260902",
+      "sha": "d59cb691715a8266e4534874c6815b110de12e62",
+      "merged_pr": 6,
+      "squash_merge_sha": "ebc445af6bba2da0ecb22059c827c4d671946466"
+    },
+    {
+      "name": "fix/a19-standard-v22",
+      "sha": "61628554fd6cb138bf5e4d3f20e2ef3bd2719aa9",
+      "merged_pr": 10,
+      "squash_merge_sha": "27c00b6783a7b6b8e325421db3d45c918bb1c57e"
+    },
+    {
+      "name": "fix/hacs-topics-validation",
+      "sha": "03a57105f094c271f32d5fa87abc64ca34855760",
+      "merged_pr": 11,
+      "squash_merge_sha": "dc34ea6007c42ea19b4b5aa210ee97fd7d9551d7"
+    },
+    {
+      "name": "fix/water-navigation-v13-20260908",
+      "sha": "3ab6efff65a0bd2e91605538f68be8eea339b5a2",
+      "merged_pr": 9,
+      "squash_merge_sha": "1a4b6cd211b283eb96ac13675d4ea557f7aa8601"
+    }
+  ]
+}
