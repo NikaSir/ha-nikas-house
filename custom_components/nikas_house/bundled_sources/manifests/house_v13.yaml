@@ -112,7 +112,6 @@ spec:
         opening_29: house.home.opening_29
         opening_30: house.home.opening_30
         motion_01: house.home.motion_01
-        motion_02: house.home.motion_02
         motion_03: house.home.motion_03
         motion_04: house.home.motion_04
         motion_05: house.home.motion_05

@@ -101,6 +101,26 @@ def test_house_panel_spec_resolves_verified_semantics(tmp_path: Path) -> None:
     assert heating["reserve_relay"] == "binary_sensor.heating_reserve_relay"
 
 
+def test_stair_motion_uses_individual_roles_and_ignores_retired_inventory_binding(tmp_path: Path) -> None:
+    source = _source_tree(tmp_path)
+    inventory_path, = (source / "inventory").glob("*.yaml")
+    document = yaml.safe_load(inventory_path.read_text(encoding="utf-8"))
+    # Existing installations may retain the legacy aggregate until their private
+    # inventory is revised. It must not be counted or rendered by the new contract.
+    document["spec"]["bindings"]["house.home.motion_02"] = {
+        "entity_id": "binary_sensor.stair_motion_aggregate",
+        "domain": "binary_sensor",
+        "verification": "verified",
+    }
+    inventory_path.write_text(yaml.safe_dump(document), encoding="utf-8")
+
+    motion = build_house_panel_spec(source)["hero"]["entities"]["motion"]
+    assert "binary_sensor.stair_motion_aggregate" not in motion
+    assert motion.count("binary_sensor.motion_18") == 1
+    assert motion.count("binary_sensor.motion_19") == 1
+    assert len(motion) == 21
+
+
 def test_house_panel_accepts_legacy_inventory_without_optional_roles(tmp_path: Path) -> None:
     source = _source_tree(tmp_path)
     inventory_path, = (source / "inventory").glob("*.yaml")
