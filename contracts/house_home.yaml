@@ -1,6 +1,6 @@
 api_version: nikas.home-assistant/ui-contract/v1
 kind: UIContract
-metadata: {id: house.home, title: Дом, version: 0.1.2}
+metadata: {id: house.home, title: Дом, version: 0.1.3}
 spec:
   roles:
     safety_01: &sa {label: Безопасность, description: Verified main-panel role., required: true, allowed_domains: [binary_sensor]}
@@ -39,7 +39,6 @@ spec:
     opening_29: {<<: *op}
     opening_30: {<<: *op}
     motion_01: &mo {label: Движение, description: Verified main-panel role., required: true, allowed_domains: [binary_sensor]}
-    motion_02: {<<: *mo}
     motion_03: {<<: *mo}
     motion_04: {<<: *mo}
     motion_05: {<<: *mo}
@@ -177,7 +176,6 @@ spec:
   - {<<: *mi, id: more_info_opening_29, role: opening_29}
   - {<<: *mi, id: more_info_opening_30, role: opening_30}
   - {<<: *mi, id: more_info_motion_01, role: motion_01}
-  - {<<: *mi, id: more_info_motion_02, role: motion_02}
   - {<<: *mi, id: more_info_motion_03, role: motion_03}
   - {<<: *mi, id: more_info_motion_04, role: motion_04}
   - {<<: *mi, id: more_info_motion_05, role: motion_05}
@@ -314,7 +312,6 @@ spec:
     - opening_29
     - opening_30
     - motion_01
-    - motion_02
     - motion_03
     - motion_04
     - motion_05

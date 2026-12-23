@@ -12,6 +12,10 @@
 - Extend both snapshot schema copies with the optional parent relation. Update snapshot producers and validators together; older strict validators do not accept this new optional field.
 - Add regression coverage for child topology, inherited and overridden areas, missing parents, deterministic snapshots, and legacy HA registries.
 
+## 0.1.5-beta015 · UI 1.0.3-beta013
+
+- Исключена устаревшая агрегированная роль движения `motion_02` из контракта, манифеста и поставляемых копий; индивидуальные роли `motion_18` и `motion_19` сохранены. Существующий приватный инвентарь с лишней исторической привязкой продолжает отображаться без её учёта.
+
 ## 0.1.5-beta014 · UI 1.0.3-beta013
 
 - Кнопки меню и обновления выровнены по внешним краям компактной шапки. По обе стороны заголовка одинаковые зазоры.
